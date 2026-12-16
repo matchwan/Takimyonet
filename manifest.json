@@ -2,7 +2,7 @@
   "name": "Takım Yönet",
   "short_name": "Takım Yönet",
   "start_url": "https://matchwan.github.io/Takimyonet/",
-  "scope": "/Tak-m-y-net/",
+  "scope": "/Takimyonet/",
   "display": "standalone",
   "background_color": "#000000",
   "theme_color": "#000000",
