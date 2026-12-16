@@ -1,16 +1,14 @@
 <!doctype html><html> <head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <script>var db;</script>
 <script type="module">
-  const h = "https://";
-  const cdn = [h + "www", "gstatic", "com/firebasejs/13.5.1/"].join(".");
-  const { initializeApp } = await import(cdn + "firebase-app.js");
-  const { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot } = await import(cdn + "firebase-firestore.js");
+  import { initializeApp } from "https://gstatic.com";
+  import { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot } from "https://gstatic.com";
 
   const firebaseConfig = {
     apiKey: "AIzaSyCs1X8nUYSZ83U-fwsF52FW9kSn0J6S7v0",
-    authDomain: ["takimyonet", "firebaseapp", "com"].join("."),
+    authDomain: "https://firebaseapp.com",
     projectId: "takimyonet",
-    storageBucket: ["takimyonet", "firebasestorage", "app"].join("."),
+    storageBucket: "takimyonet.firebasestorage.app",
     messagingSenderId: "193642441275",
     appId: "1:193642441275:web:beb901db15408a47974a1e",
     measurementId: "G-RPPQ51P85N"
@@ -34,6 +32,7 @@
     }
   };
 </script>
+
 
 <title>Saatlik Lig Menajeri</title>
 <meta name="claude:search" content="Çok oyunculu futbol menajerlik oyunu. Lig kurulur, kod ile arkadaşlar katılır, takım adı logo ve renk seçilir, transfer yapılır, taktik ayarlanır; maçlar saat başı otomatik oynanır ve istatistik ekranı açılır. Renkli, mobil uyumlu, Football Manager benzeri.">
