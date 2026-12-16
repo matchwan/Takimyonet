@@ -1,44 +1,11 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
-<script>var db;</script>
-<script type="module">
-  const h = "https://";
-  const cdn = [h + "www", "gstatic", "com/firebasejs/13.5.1/"].join(".");
-  Promise.all([
-    import(cdn + "firebase-app.js"),
-    import(cdn + "firebase-firestore.js")
-  ]).then(([{ initializeApp }, { getFirestore, doc, getDoc, setDoc, updateDoc, onSnapshot }]) => {
-    const app = initializeApp({
-      apiKey: "AIzaSyCs1X8nUYSZ83U-fwsF52FW9kSn0J6S7v0",
-      authDomain: ["takimyonet", "firebaseapp", "com"].join("."),
-      projectId: "takimyonet",
-      storageBucket: ["takimyonet", "firebasestorage", "app"].join("."),
-      messagingSenderId: "193642441275",
-      appId: "1:193642441275:web:beb901db15408a47974a1e",
-      measurementId: "G-RPPQ51P85N"
-    });
-    const firestore = getFirestore(app);
-    window.db = db = {
-      doc: (path) => {
-        const ref = doc(firestore, path);
-        return {
-          get: async () => {
-            const snap = await getDoc(ref);
-            return { exists: snap.exists(), data: () => snap.data() };
-          },
-          set: (data, opts) => setDoc(ref, data, opts || {}),
-          update: (data) => updateDoc(ref, data),
-          onSnapshot: (cb) => onSnapshot(ref, (snap) => cb({ exists: snap.exists(), data: () => snap.data() }))
-        };
-      }
-    };
-  });
-</script>
-
-
-
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Saatlik Lig Menajeri</title>
 <meta name="claude:search" content="Çok oyunculu futbol menajerlik oyunu. Lig kurulur, kod ile arkadaşlar katılır, takım adı logo ve renk seçilir, transfer yapılır, taktik ayarlanır; maçlar saat başı otomatik oynanır ve istatistik ekranı açılır. Renkli, mobil uyumlu, Football Manager benzeri.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg1:#eaf0ff;--bg2:#d6f5e6;--tx:#16133a;--mut:#5d5a86;--card:rgba(255,255,255,.8);--bd:rgba(22,19,58,.12);--g:#0fae5b;--s:#f2a900;--c:#e63e5d;--k:#1e8fd0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -1400,7 +1367,16 @@ let pid;try{pid=localStorage.pid||(localStorage.pid=Math.random().toString(36).s
 let db=null,code='',L=null,T={},R={},PV={},C={},solo=false,unsub=[],V={s:'menu',tab:'lig',pos:'*',sub:'mk',club:'*',sort:'o',sel:null,lim:40,nr:null,ch:0},D={};
 const W=(p,d)=>{if(db&&!solo)db.doc('leagues/'+code+p).set(d).catch(()=>toast('Kayıt hatası, bağlantını kontrol et'))},
 putL=o=>{L=o;W('',o)},putT=(i,o)=>{T={...T,[i]:o};W('/teams/'+i,o)},putR=(n,o)=>{R={...R,[n]:o};W('/rounds/r'+n,o)};const putV=(n,o)=>{PV={...PV,[n]:o};W('/pre/r'+n,o)};
-try{if(window.claude&&claude.use)claude.use('db').then(d=>{db=d;if(V.s=='menu')render()}).catch(()=>{})}catch(e){}
+/* Online veritabanı: Claude içinde açılırsa Claude'un veritabanı, GitHub Pages gibi bir sitede Firebase (firebase-config.js) */
+try{if(window.claude&&claude.use)claude.use('db').then(d=>{if(d&&!db){db=d;if(V.s=='menu')render()}}).catch(()=>{})}catch(e){}
+(function fbInit(){try{const c=window.FB_CONFIG;if(!c||!c.apiKey||/YAPISTIR/.test(c.apiKey)||!window.firebase)return;
+  firebase.initializeApp(c);const fs=firebase.firestore();
+  /* Firestore iç içe dizileri desteklemez: her belge JSON metni olarak saklanır */
+  const wrap=x=>({id:x.id,exists:x.exists,data:()=>{const v=x.data();return v&&typeof v.j=='string'?JSON.parse(v.j):v}}),
+  qwrap=q=>({docs:q.docs.map(wrap),size:q.size,empty:q.empty}),
+  A={doc:p=>{const r=fs.doc(p);return{set:d=>r.set({j:JSON.stringify(d),t:Date.now()}),get:()=>r.get().then(wrap),delete:()=>r.delete(),onSnapshot:(f,e)=>r.onSnapshot(x=>f(wrap(x)),e)}},
+     collection:p=>{const r=fs.collection(p);return{get:()=>r.get().then(qwrap),onSnapshot:(f,e)=>r.onSnapshot(q=>f(qwrap(q)),e)}}};
+  firebase.auth().signInAnonymously().then(()=>{if(!db){db=A;if(V.s=='menu')render()}}).catch(e=>{console.error(e);toast('Online bağlantı kurulamadı: '+(e.code||e.message))})}catch(e){console.error(e)}})();
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2600)};
 function sub(){PK=null;C={};PV={};unsub.forEach(f=>f&&f());unsub=[];const p='leagues/'+code;
 unsub.push(db.doc(p).onSnapshot(s=>{if(s.exists){L=s.data();upd()}},()=>toast('Bağlantı koptu')));
@@ -1964,9 +1940,7 @@ function tAbbr(a,b){const cl3=s=>s.replace(/[^A-Za-zÇĞİÖŞÜçğıöşü ]/g
   const A=cands(a),B=cands(b);if(A[0]!=B[0])return[A[0],B[0]];
   for(const x of A)for(const y of B)if(x!=y&&(x==A[0]||y==B[0]))return[x,y];
   for(const x of A)for(const y of B)if(x!=y)return[x,y];return[A[0],B[0]+'2']}
-render();</script>
-
-
-
+render();
+</script>
 
 </body></html>
