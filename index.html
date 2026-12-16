@@ -1,9 +1,8 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html> <head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Saatlik Lig Menajeri</title>
 <meta name="claude:search" content="Çok oyunculu futbol menajerlik oyunu. Lig kurulur, kod ile arkadaşlar katılır, takım adı logo ve renk seçilir, transfer yapılır, taktik ayarlanır; maçlar saat başı otomatik oynanır ve istatistik ekranı açılır. Renkli, mobil uyumlu, Football Manager benzeri.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet"> <link rel="manifest" href="manifest.json">
-
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=DM+Sans:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg1:#eaf0ff;--bg2:#d6f5e6;--tx:#16133a;--mut:#5d5a86;--card:rgba(255,255,255,.8);--bd:rgba(22,19,58,.12);--g:#0fae5b;--s:#f2a900;--c:#e63e5d;--k:#1e8fd0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg1:#15103f;--bg2:#0b2e3a;--tx:#f4f2ff;--mut:#a9a5d6;--card:rgba(255,255,255,.08);--bd:rgba(255,255,255,.15);--g:#27e08a;--s:#ffcb3d;--c:#ff6682;--k:#4cc9ff}}
@@ -1930,5 +1929,27 @@ function tAbbr(a,b){const cl3=s=>s.replace(/[^A-Za-zÇĞİÖŞÜçğıöşü ]/g
   for(const x of A)for(const y of B)if(x!=y)return[x,y];return[A[0],B[0]+'2']}
 render();
 </script>
+<script type="module">
+  // Import the functions you need from the SDKs you need
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+  import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
+  // TODO: Add SDKs for Firebase products that you want to use
+  // https://firebase.google.com/docs/web/setup#available-libraries
 
+  // Your web app's Firebase configuration
+  // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+  const firebaseConfig = {
+    apiKey: "AIzaSyCslX8nUYSZ83U-fwsF52FW9kSn0J6S7v0",
+    authDomain: "takimyonet.firebaseapp.com",
+    projectId: "takimyonet",
+    storageBucket: "takimyonet.firebasestorage.app",
+    messagingSenderId: "193642441275",
+    appId: "1:193642441275:web:beb901db15408a47974a1e",
+    measurementId: "G-RPPQ51P85N"
+  };
+
+  // Initialize Firebase
+  const app = initializeApp(firebaseConfig);
+  const analytics = getAnalytics(app);
+</script>
 </body></html>
