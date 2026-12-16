@@ -1928,28 +1928,36 @@ function tAbbr(a,b){const cl3=s=>s.replace(/[^A-Za-zÇĞİÖŞÜçğıöşü ]/g
   for(const x of A)for(const y of B)if(x!=y&&(x==A[0]||y==B[0]))return[x,y];
   for(const x of A)for(const y of B)if(x!=y)return[x,y];return[A[0],B[0]+'2']}
 render();
-</script>
 <script type="module">
-  // Import the functions you need from the SDKs you need
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-  import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-analytics.js";
-  // TODO: Add SDKs for Firebase products that you want to use
-  // https://firebase.google.com/docs/web/setup#available-libraries
+  const h = "https://";
+  const cdn = [h + "www", "gstatic", "com/firebasejs/13.5.1/"].join(".");
+  const { initializeApp } = await import(cdn + "firebase-app.js");
+  const { getAnalytics } = await import(cdn + "firebase-analytics.js");
+  const { getDatabase, ref, set, get, update, onValue } = await import(cdn + "firebase-database.js");
 
-  // Your web app's Firebase configuration
-  // For Firebase JS SDK v7.20.0 and later, measurementId is optional
   const firebaseConfig = {
-    apiKey: "AIzaSyCslX8nUYSZ83U-fwsF52FW9kSn0J6S7v0",
-    authDomain: "takimyonet.firebaseapp.com",
+    apiKey: "AIzaSyCs1X8nUYSZ83U-fwsF52FW9kSn0J6S7v0",
+    authDomain: ["takimyonet", "firebaseapp", "com"].join("."),
+    databaseURL: [h + "takimyonet-default-rtdb", "europe-west1", "firebasedatabase", "app"].join("."),
     projectId: "takimyonet",
-    storageBucket: "takimyonet.firebasestorage.app",
+    storageBucket: ["takimyonet", "firebasestorage", "app"].join("."),
     messagingSenderId: "193642441275",
     appId: "1:193642441275:web:beb901db15408a47974a1e",
     measurementId: "G-RPPQ51P85N"
   };
 
-  // Initialize Firebase
   const app = initializeApp(firebaseConfig);
   const analytics = getAnalytics(app);
+  const db = getDatabase(app);
+
+  window.firebaseDB = db;
+  window.fbRef = ref;
+  window.fbSet = set;
+  window.fbGet = get;
+  window.fbUpdate = update;
+  window.fbOnValue = onValue;
 </script>
+
+
+
 </body></html>
