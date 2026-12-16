@@ -1364,6 +1364,10 @@ function newsCard(){const it=newsItems();if(!it.length)return'';let seen=-1;try{
   return`<div class="card"><div class="row sp"><b>📰 Haberler ve bildirimler</b>${nw?`<span class="pk">🔔 ${nw} yeni</span>`:''}</div>${it.slice(0,10).map(z=>`<div class="row" style="padding:5px 0;border-top:1px solid var(--bd);gap:8px;align-items:flex-start"><span>${z.i}</span><span class="small grow">${esc(z.t)}${z.k>seen&&z.k<1e8?' <b style="color:var(--g)">• yeni</b>':''}</span></div>`).join('')}</div>`}
 /* ---- Durum ve veri katmanı ---- */
 let pid;try{pid=localStorage.pid||(localStorage.pid=Math.random().toString(36).slice(2,9))}catch(e){pid=Math.random().toString(36).slice(2,9)}
+const myL=()=>{try{return JSON.parse(localStorage.myL||'[]').filter(x=>x&&/^[A-Z0-9]{4}$/.test(x.c))}catch(e){return[]}},
+saveL=(c,n)=>{if(!c||c=='SOLO')return;try{const a=myL().filter(x=>x.c!=c);a.unshift({c,n:String(n||'').slice(0,40),t:Date.now()});localStorage.myL=JSON.stringify(a.slice(0,6))}catch(e){}},
+dropL=c=>{try{localStorage.myL=JSON.stringify(myL().filter(x=>x.c!=c))}catch(e){}},
+setH=c=>{try{history.replaceState(null,'',location.pathname+location.search+(c?'#'+c:''))}catch(e){}};
 let db=null,code='',L=null,T={},R={},PV={},C={},solo=false,unsub=[],V={s:'menu',tab:'lig',pos:'*',sub:'mk',club:'*',sort:'o',sel:null,lim:40,nr:null,ch:0},D={};
 const W=(p,d)=>{if(db&&!solo)db.doc('leagues/'+code+p).set(d).catch(()=>toast('Kayıt hatası, bağlantını kontrol et'))},
 putL=o=>{L=o;W('',o)},putT=(i,o)=>{T={...T,[i]:o};W('/teams/'+i,o)},putR=(n,o)=>{R={...R,[n]:o};W('/rounds/r'+n,o)};const putV=(n,o)=>{PV={...PV,[n]:o};W('/pre/r'+n,o)};
@@ -1422,6 +1426,8 @@ function agg(s){const a={},ss=s!=null?s:ds();Object.values(RV()).filter(rd=>sOf(
 /* ---- Akış ---- */
 const SC={},H={};
 function go(s){V.s=s;snd('click');render();scrollTo(0,0)}
+function toMenu(){if(solo&&!(V.qx&&Date.now()-V.qx<4000)){V.qx=Date.now();return toast('Tek kişilik oyun kaydedilmez. Çıkmak için tekrar bas.')}
+V.qx=0;unsub.forEach(f=>{try{f&&f()}catch(e){}});unsub=[];solo=false;code='';L=null;T={};R={};PV={};C={};D={};V.tab='lig';V.j=0;V.ln=null;V.nr=null;setH('');go('menu')}
 function render(){poolGrow();$('#app').innerHTML=SC[V.s]();if(V.s=='team')lobby()}
 function upd(){if(!L)return;applyProg();if(L.status=='play'&&V.s=='team'){V.nr=Object.keys(R).length;return go('hub')}if(V.s=='team')lobby();else if(V.s=='hub'){newRound();render()}champ()}
 function proc(){if(!L||L.status!='play'||!L.fx.length||V.s!='hub')return;const sl=slots(),now=Date.now(),d=lvD(),hk=solo||L.host==pid;
@@ -1433,14 +1439,16 @@ newRound();render();champ()}}
 else{const f=tf-2000;if(now>=f&&(hk||now-f>20000)){applyProg();const m=fxs(n).map(([h,a],i)=>({h,a,...sim(PV[n].sn[h],PV[n].sn[a],hs(code+n+'_'+i),T[h],T[a],PV[n].m[i]&&PV[n].m[i].in)})),pr=progRound(m);putR(n,{n,m,pr});applyProg();newRound();render();champ()}}}champ()}
 function newRound(){const pn=Object.keys(PV).map(Number).filter(n=>!R[n]);if(pn.length){const n=Math.max(...pn),i=PV[n].m.findIndex(x=>x.h==pid||x.a==pid),d=lvD();if(V.ln!==n&&Date.now()<slots()[n]+(d.cd+2*d.h+d.ht)*1000){V.ln=n;if(i>=0)live(n,i);else toast('Yeni hafta oynanıyor')}}V.nr=Object.keys(R).length}
 setInterval(()=>{const e=$('#cd');if(e&&e.dataset.t){const d=Math.max(0,e.dataset.t-Date.now()),s=d/1e3|0;e.textContent=(s>=3600?(s/3600|0)+' sa ':'')+((s%3600)/60|0)+' dk '+s%60+' sn'}},1000);
+{const hj=setInterval(()=>{if(!db)return;clearInterval(hj);const h=(location.hash||'').slice(1).toUpperCase();if(/^[A-Z0-9]{4}$/.test(h)&&V.s=='menu')join(h)},400);setTimeout(()=>clearInterval(hj),60000)}
 setInterval(proc,2500);setInterval(visTick,1000);
 /* ---- Ekranlar ---- */
 SC.menu=()=>`<div class="wrap hero"><div class="ball">⚽</div><h1>Saatlik<br><span>Lig</span></h1><p class="mut">Süper Lig oyuncularıyla kadronu kur, kodla arkadaşlarını çağır, taktiğini seç. Maçlar her saat başı oynanır.</p>
+${myL().length?`<div class="card" style="text-align:left"><b>⏯ Kaldığın oyunlar</b>${myL().map(x=>`<div class="row" style="gap:8px;margin-top:8px"><button class="btn sm grow" style="margin:0" onclick="if(!db)return toast('Çevrimiçi bağlantı bekleniyor…');join('${x.c}')">▶ ${x.c}${x.n?' · '+esc(x.n):''}</button><button class="ghost" title="Listeden kaldır" onclick="dropL('${x.c}');render()">✕</button></div>`).join('')}</div>`:''}
 <button class="btn" onclick="if(!db)return toast('Çevrimiçi bağlantı bekleniyor…');V.j=0;go('cfg')">Oyun kur</button>
 <button class="btn alt" onclick="V.j=!V.j;snd('click');render();const i=$('#jc');if(i)i.focus()">Oyuna katıl</button>
 ${V.j?`<div class="card"><label style="margin-top:0">Lobi kodu</label><div class="row"><input id="jc" maxlength="4" placeholder="4 haneli kod" autocomplete="off" style="text-transform:uppercase;letter-spacing:.2em;font-size:20px;text-align:center" onkeydown="if(event.key=='Enter')join(this.value)"><button class="btn sm" onclick="join($('#jc').value)">Katıl</button></div></div>`:''}
 <button class="btn ghost" style="margin-top:18px" onclick="startSolo()">Tek kişilik dene</button>
-<p class="mut small">${db?'🟢 Çevrimiçi hazır. Arkadaşların için sayfayı Contributor yetkisiyle paylaş.':'🟡 Çevrimiçi bağlanıyor…'} <button class="ghost" onclick="mute=!mute;snd('ok')">🔊</button></p></div>`;
+<p class="mut small">${db?(window.FB_CONFIG&&!/YAPISTIR/.test(window.FB_CONFIG.apiKey||'')?'🟢 Çevrimiçi hazır. Arkadaşlarına sayfa linkini ve lobi kodunu gönder.':'🟢 Çevrimiçi hazır. Arkadaşların için sayfayı Contributor yetkisiyle paylaş.'):'🟡 Çevrimiçi bağlanıyor…'} <button class="ghost" onclick="mute=!mute;snd('ok')">🔊</button></p></div>`;
 SC.cfg=()=>`<div class="wrap"><h2>Oyun ayarları</h2><p class="mut small">Ayarları şimdi seç. Lobi oluşunca arkadaşlarına vereceğin kod görünür.</p><div class="card"><label>Takım başına transfer bütçesi</label><select id="c1">${[75,150,250,400].map(v=>`<option ${v==150?'selected':''} value="${v}">${v} M€</option>`)}</select>
 <label>Kadro büyüklüğü</label><select id="c2">${[14,16,18,20,23].map(v=>`<option ${v==18?'selected':''}>${v}</option>`)}</select>
 <label>Takım sayısı (boşlar yapay zekâ)</label><select id="c3">${[4,6,8].map(v=>`<option>${v}</option>`)}</select>
@@ -1448,16 +1456,16 @@ SC.cfg=()=>`<div class="wrap"><h2>Oyun ayarları</h2><p class="mut small">Ayarla
 <button class="btn" onclick="mkLeague()">Lobiyi oluştur</button><button class="btn ghost" onclick="go('menu')">Geri</button></div>`;
 const newT=(d,b)=>({id:pid,name:d.name,logo:d.logo,c1:col(d.c1),c2:col(d.c2),ready:0,bud:b,sq:[],tac:{f:'4-4-2',m:1,p:1,t:1,l:1}});
 function mkLeague(){const g=i=>$('#c'+i).value;code=Math.random().toString(36).slice(2,6).toUpperCase();T={};R={};PV={};
-L={host:pid,status:'lobby',cfg:{budget:+g(1),squad:+g(2),teams:+g(3),mode:g(4),mar:+g(5)},t0:0,fx:[]};D=rndTeam();W('',L);sub();putT(pid,newT(D,L.cfg.budget));snd('ok');go('team')}
+L={host:pid,status:'lobby',cfg:{budget:+g(1),squad:+g(2),teams:+g(3),mode:g(4),mar:+g(5)},t0:0,fx:[]};D=rndTeam();W('',L);sub();putT(pid,newT(D,L.cfg.budget));saveL(code,D.name);setH(code);snd('ok');go('team')}
 async function join(c){c=(c||'').trim().toUpperCase();if(!db)return toast('Çevrimiçi bağlantı bekleniyor…');if(c.length<4)return toast('4 haneli kodu yaz');
-try{const to=new Promise((_,j)=>setTimeout(j,10000)),s=await Promise.race([db.doc('leagues/'+c).get(),to]);if(!s.exists)return snd('err'),toast('Lig bulunamadı');
+try{const to=new Promise((_,j)=>setTimeout(j,10000)),s=await Promise.race([db.doc('leagues/'+c).get(),to]);if(!s.exists)return dropL(c),setH(''),snd('err'),render(),toast('Lig bulunamadı');
 const q=await Promise.race([db.collection('leagues/'+c+'/teams').get(),to]),l=s.data(),mine=q.docs.some(d=>d.data().id==pid);
 if(!mine&&(l.status!='lobby'||q.docs.length>=l.cfg.teams))return snd('err'),toast('Lig dolu ya da başlamış');
-const md=q.docs.map(d=>d.data()).find(x=>x.id==pid);code=c;L=l;T={};R={};PV={};D=md?{name:md.name,logo:md.logo,c1:md.c1,c2:md.c2}:rndTeam();sub();if(!md&&l.status=='lobby')putT(pid,newT(D,l.cfg.budget));go(l.status=='play'?'hub':'team')}catch(e){toast('Bağlanılamadı, tekrar dene')}}
+const md=q.docs.map(d=>d.data()).find(x=>x.id==pid);code=c;L=l;T={};R={};PV={};D=md?{name:md.name,logo:md.logo,c1:md.c1,c2:md.c2}:rndTeam();sub();if(!md&&l.status=='lobby')putT(pid,newT(D,l.cfg.budget));saveL(c,D.name);setH(c);go(l.status=='play'?'hub':'team')}catch(e){toast('Bağlanılamadı, tekrar dene')}}
 function startSolo(){PK=null;C={};solo=true;code='SOLO';T={};R={};PV={};D={};L={host:pid,status:'lobby',cfg:{budget:150,squad:18,teams:4,mode:'test'},t0:0,fx:[]};D=rndTeam();putT(pid,newT(D,150));go('team')}
 const rndTeam=()=>({name:rp(PRE)+' '+rp(SUF),logo:rp(EMO),c1:rp(COL),c2:rp(COL)});
 SC.team=()=>{const t=T[pid],lk=!!(t&&t.ready),ds=lk?'disabled':'';if(!D.name)D=t?{name:t.name,logo:t.logo,c1:t.c1,c2:t.c2}:rndTeam();
-return`<div class="wrap">${solo?'':`<div class="card" style="text-align:center"><div class="mut small">Lobi kodu</div><div style="font:800 46px/1.1 'Bricolage Grotesque',sans-serif;letter-spacing:.14em;margin:4px 0 8px">${esc(code)}</div><button class="btn alt sm" onclick="copyCode()">📋 Kodu kopyala</button><div class="mut small" style="margin-top:8px">Arkadaşların “Oyuna katıl” diyip bu kodu girsin.</div></div>`}
+return`<div class="wrap"><div class="row" style="justify-content:flex-start;margin-bottom:6px"><button class="ghost" onclick="toMenu()">🏠 Ana menü</button></div>${solo?'':`<div class="card" style="text-align:center"><div class="mut small">Lobi kodu</div><div style="font:800 46px/1.1 'Bricolage Grotesque',sans-serif;letter-spacing:.14em;margin:4px 0 8px">${esc(code)}</div><button class="btn alt sm" onclick="copyCode()">📋 Kodu kopyala</button><div class="mut small" style="margin-top:8px">Arkadaşların “Oyuna katıl” diyip bu kodu girsin.</div></div>`}
 <h2>Takımını seç</h2><div class="card" style="${lk?'opacity:.6':''}"><div class="row"><span id="pv">${bdg(D,1)}</span><div class="grow"><label style="margin-top:0">Takım adı</label><input id="tn" maxlength="22" value="${esc(D.name)}" oninput="D.name=this.value" ${ds}></div></div>
 <label>Logo</label><div class="logos">${EMO.map(e=>`<button class="chip ${D.logo==e?'on':''}" ${ds} onclick="D.logo='${e}';snd('click');pv()">${e}</button>`).join('')}</div>
 <div class="row"><div class="grow"><label>Ana renk</label><input type="color" value="${col(D.c1)}" oninput="D.c1=this.value;pv()" ${ds}></div><div class="grow"><label>İkinci renk</label><input type="color" value="${col(D.c2)}" oninput="D.c2=this.value;pv()" ${ds}></div></div>
@@ -1479,7 +1487,7 @@ while(ids.length<L.cfg.teams){const id='b'+k++,b={id,bot:1,...rndTeam(),ready:1,
 const o=ids.map(i=>[hs(code+i),i]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);putL({...L,status:'play',t0:Date.now(),fx:fixtures(o),sl:fixtures(o).length,sn:0});V.nr=0;snd('whistle');V.tab='lig';go('hub')}
 SC.hub=()=>{const t=my();if(!t)return'<div class="wrap"><p>Bu ligde takımın yok.</p><button class="btn" onclick="go(\'menu\')">Menüye dön</button></div>';
 const tabs=[['lig','🏆','Lig'],['pazar','🔁','Transfer'],['taktik','🧠','Taktik'],['antren','🏋️','Antrenman'],['mac','⚽','Maçlar'],['stat','📊','İstatistik']];
-return`<div class="wrap"><div class="row">${bdg(t)}<div class="grow"><b>${esc(t.name)}</b><div class="mut small">Bütçe ${m1(t.bud)} M€ · Kadro ${t.sq.length} · Kod ${esc(code)}</div></div><button class="ghost" onclick="mute=!mute;snd('ok')">🔊</button></div>${H[V.tab]()}</div>
+return`<div class="wrap"><div class="row">${bdg(t)}<div class="grow"><b>${esc(t.name)}</b><div class="mut small">Bütçe ${m1(t.bud)} M€ · Kadro ${t.sq.length} · Kod ${esc(code)}</div></div><button class="ghost" title="Ana menü" onclick="toMenu()">🏠</button><button class="ghost" onclick="mute=!mute;snd('ok')">🔊</button></div>${H[V.tab]()}</div>
 <nav>${tabs.map(x=>`<button class="${V.tab==x[0]?'on':''}" onclick="V.tab='${x[0]}';snd('click');render()"><b>${x[1]}</b>${x[2]}</button>`).join('')}</nav>`};
 H.lig=()=>{const sl=slots(),n=sl.findIndex((_,i)=>!fin(i)),tb=table();let nx='';
 if(n<0)nx=L.cfg.mar?'<div class="card"><b>🏁 Sezon tamamlandı</b><div class="mut small">Yeni sezon hazırlanıyor…</div></div>':'<div class="card"><b>Sezon tamamlandı 🎉</b></div>';else{const m=fxs(n).find(x=>x.includes(pid)),o=m&&T[m[0]==pid?m[1]:m[0]];
