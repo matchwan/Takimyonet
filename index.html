@@ -3118,7 +3118,7 @@ function lvRen(){const e=$('#lvc');if(!e)return;e.textContent=LV.cm[0]||'';e.sty
 function lvSay(t,s){LV.cm.unshift(t);LV.cs=s??LV.cs??0;LV.cm.length=Math.min(LV.cm.length,4);lvRen()}
 function lvHtOn(){if(!LV.rep&&LV.own&&!LV.fr)$('#lvh').style.display='block'}
 function lvBack(){LV.hid=0;$('#lvm').classList.remove('on');$('#lv').classList.add('on')}
-function lvTac(){LV.hid=1;$('#lv').classList.remove('on');$('#lvm').classList.add('on');V.s='hub';V.tab='taktik';render();scrollTo(0,0)}
+function lvTac(){hubModalsOff();LV.hid=1;$('#lv').classList.remove('on');$('#lvm').classList.add('on');V.s='hub';V.tab='taktik';render();scrollTo(0,0)}
 const lvSpd=(v,e)=>{LV.sp=v;e.parentNode.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c==e))},lvX=sum=>{cancelAnimationFrame(LV.raf);LV.on=0;try{crowdOn(false);setTimeout(musAuto,700)}catch(e){}$('#lv').classList.remove('on');$('#lvm').classList.remove('on');if(sum){if(LV.fm)fmSum(LV.fm);else if(LV.fr&&LV.n<=-900)cupSum(L.sn||0,-900-LV.n);else if(LV.fr)frSum(LV.fk);else openM(LV.n,LV.i)}};
 /* maç dakikası (uzatmalar 45+N / 90+N) */
 const meMin=(c,h)=>{const lim=h==1?2700:5400;return c<lim?Math.floor(c/60)+1+'′':(h==1?'45':'90')+'+'+(Math.floor((c-lim)/60)+1)+'′'};
@@ -3220,7 +3220,7 @@ function meTalk(m,e,O){
     case'go_ko':return`${p} santrayı yaptı, oyun yeniden başladı.`;case'go_fk':return Z('fk',p);default:return null}
 }
 /* ---- canlı yayın ---- */
-function live(n,i,rep,FX){if(LV.on)return;const src=FX?null:rep?(fin(n)?R[n]:null):(R[n]||PV[n]),x=FX?FX.x:src&&src.m[i];
+function live(n,i,rep,FX){if(LV.on)return;hubModalsOff();const src=FX?null:rep?(fin(n)?R[n]:null):(R[n]||PV[n]),x=FX?FX.x:src&&src.m[i];
   if(!x||!x.in){if(rep&&!FX)return openM(n,i);return}
   const A=FX?FX.A:T[x.h],B=FX?FX.B:T[x.a],d=lvD(),D=rep?{cd:0,h:Math.max(d.h,60),ht:4}:d;
   Object.assign(LV,{on:1,TM:[A,B],n,i,x,rep:rep?1:0,fr:FX?1:0,cpc:FX&&(n>-900||FX.k=='fm')&&!rep?1:0,fk:FX?FX.k:-1,D,K:rep?0:(FX?FX.K:slots()[n])+D.cd*1000,w:0,ph:0,fin:0,fx:null,hid:0,go:0,cm:[],sp:1,l:0,big:null,own:(!FX||((n>-900||FX.k=='fm')&&!rep))&&(x.h==pid||x.a==pid),lk:-1,sc:[0,0],hd:[],m:null,sg:[[],[]],H2:0});
@@ -3357,7 +3357,7 @@ function chemCard(t,xs){const c=chemOf(t,xs),col=c.v>=75?'var(--g)':c.v>=55?'#ff
 function capCard(){const t=my();if(!t||!L||L.status!='play')return'';const n=txRecent(t);if(n<5)return'';const cp=t.sp&&P[t.sp.cap]?P[t.sp.cap]:(xi(t)[0]||{}).p;const nm=cp&&cp.n?sn(cp.n):'Kaptan';
  return`<div class="card" style="border-color:#ff8a7a"><b>🗣️ Kaptan ${esc(nm)}</b><p class="small" style="margin:6px 0 0">“Hocam, son zamanlarda ${n} oyuncu gelip gitti. Soyunma odasında kimse kimseyi tanımıyor, takımın havası bozuldu. Biraz istikrar lazım, bu kadroya güvenelim.”</p><p class="mut small" style="margin:6px 0 0">Kadro uyumu ve oyuncu moralleri düşük. Bir süre transfer yapmazsan toparlanır.</p></div>`}
 /* ===== SÜRÜM KONTROLÜ: herkes aynı sürümde olmalı (sonuçları lobi kurucusunun cihazı hesaplar) ===== */
-const APPV=20261218.6;
+const APPV=20261218.7;
 /* yeni sürüm yayınlandı mı? sayfanın kendisini önbelleksiz indirip sürüm numarasına bakar */
 function updReload(){const u=location.pathname+'?v='+Date.now()+location.hash;try{location.replace(u)}catch(e){location.reload()}}
 function updShow(v){if(document.getElementById('updb'))return;const d=document.createElement('div');d.id='updb';
@@ -3369,8 +3369,8 @@ setInterval(()=>{try{if(L&&L.status=='play')verTick()}catch(e){}},5000);
 function verCard(){if(!L||!T)return'';const mx=Math.max(0,...Object.values(T).map(t=>t&&t.av||0));
  if(mx>APPV)return`<div class="card" style="border-color:#ff8a7a"><b>🔄 Oyunun yeni sürümü var</b><p class="small" style="margin:6px 0">Lobideki biri daha yeni sürümü kullanıyor. Maç sonuçlarının ve canlı yayının herkeste aynı görünmesi için sayfayı yenile.</p><button class="btn" onclick="updReload()">Sayfayı yenile</button></div>`;
  const h=L.host&&T[L.host];if(h&&!h.bot&&h.id!=pid&&(h.av||0)<APPV)return`<div class="card" style="border-color:#ffd166"><b>⚠️ Lobi kurucusu eski sürümde</b><p class="small" style="margin:6px 0 0">Maç sonuçlarını lobi kurucusunun (${esc(h.name)}) cihazı hesaplıyor ve o eski sürümü kullanıyor. Canlı izlediğin skor ile maç sonu sonucu farklı çıkabilir. ${esc(h.mgr||h.name)} sayfasını yenilemeli.</p></div>`;return''}
-/* ===== MENAJERLER ARASI HAZIRLIK MAÇI =====
-   İki lig maçı arasında her menajer en fazla 1 hazırlık maçı yapabilir. İstek karşı tarafın ekranında hemen açılır;
+/* ===== MENAJERLER ARASI DOSTLUK MAÇI =====
+   İki lig maçı arasında her menajer en fazla 1 dostluk maçı yapabilir. İstek karşı tarafın ekranında hemen açılır;
    kabul edilirse 1 dk sonra başlar. Maç, sonraki lig maçından en az 10 dk önce bitecek şekilde planlanabilir. */
 let FMQ={};
 const fmCamp=()=>{if(!L||!L.pf)return false;const st=Date.now()+60000,en=st+mDur()*1000+60000;try{return campKS(campS()).some(k=>{const t=frT(k);return t<en&&t+mDur()*1000>st-60000})}catch(e){return false}};
@@ -3378,37 +3378,39 @@ const fmGap=()=>{const sl=slots(),now=Date.now(),ni=sl.findIndex(t=>t>now);retur
 const fmOf=tid=>{const g=fmGap();return Object.values(FMQ).filter(d=>(d.from==tid||d.to==tid)&&((d.st=='req'&&Date.now()-d.ts<180000)||(d.st=='acc'&&d.t0>g.prev)))};
 function fmWhy(oid){if(!L||L.status!='play')return'Lig başlamadı';const x=T[oid];if(!x||x.bot||oid==pid)return'Sadece menajer takımlarıyla';const g=fmGap();
  if(g.busy)return'Şu an lig maçı oynanıyor';if(Date.now()+60000+mDur()*1000+10*60000>g.next)return'Sonraki lig maçına yeterli zaman yok (maç, lig maçından en az 10 dk önce bitmeli)';
- if(fmCamp())return'Bu sırada kamp maçın var; kamp maçları arasındaki boşluk yetmiyor';if(fmOf(pid).length)return'Bu arada zaten bir hazırlık maçın var';if(fmOf(oid).length)return esc(x.name)+' bu arada başka bir hazırlık maçı yapıyor';return''}
-function fmBtn(oid){const w=fmWhy(oid);return w?`<div class="mut small" style="margin-top:4px">🤝 Hazırlık maçı: ${w}</div>`:`<button class="btn sm" style="width:auto;margin:4px 0 0 6px;padding:4px 10px" onclick="fmReq('${oid}')">🤝 Hazırlık maçı teklif et</button>`}
+ if(fmCamp())return'Bu sırada kamp maçın var; kamp maçları arasındaki boşluk yetmiyor';if(fmOf(pid).length)return'Bu arada zaten bir dostluk maçın var';if(fmOf(oid).length)return esc(x.name)+' bu arada başka bir dostluk maçı yapıyor';return''}
+function fmBtn(oid){const w=fmWhy(oid);return w?`<div class="mut small" style="margin-top:4px">🤝 Dostluk maçı: ${w}</div>`:`<button class="btn sm" style="width:auto;margin:4px 0 0 6px;padding:4px 10px" onclick="fmReq('${oid}')">🤝 Dostluk maçı teklif et</button>`}
 function fmReq(oid){const w=fmWhy(oid);if(w)return snd('err'),toast(w);const me=my(),x=T[oid],id='fm'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),d={id,from:pid,to:oid,fn:me.name,tn:x.name,st:'req',ts:Date.now()};
- FMQ={...FMQ,[id]:d};W('/fm/'+id,d);snd('ok');toast(`🤝 ${x.name} menajerine hazırlık maçı isteği gönderildi`);V.tmo=null;tmDraw();render()}
-function fmAns(id,ok){const d=FMQ[id];if(!d||d.st!='req')return;let n;if(ok){const g=fmGap();if(Date.now()+60000+mDur()*1000+10*60000>g.next){ok=0;toast('Sonraki lig maçına yeterli zaman kalmadı, maç yapılamaz')}else if(fmCamp()){ok=0;toast('Kamp maçınla çakışıyor, maç yapılamaz')}else if(fmOf(pid).some(z=>z.id!=id&&z.st=='acc')){ok=0;toast('Bu arada zaten bir hazırlık maçın var')}}
- n=ok?{...d,st:'acc',t0:Date.now()+60000,sd:hs(code+'|fm|'+id)}:{...d,st:'rej'};FMQ={...FMQ,[id]:n};W('/fm/'+id,n);snd(ok?'ok':'click');if(ok)toast('✅ Hazırlık maçı 1 dakika sonra başlıyor');$('#modal').classList.remove('on');$('#modal').dataset.fm='';render()}
+ FMQ={...FMQ,[id]:d};W('/fm/'+id,d);snd('ok');toast(`🤝 ${x.name} menajerine dostluk maçı isteği gönderildi`);V.tmo=null;tmDraw();render()}
+function fmAns(id,ok){const d=FMQ[id];if(!d||d.st!='req')return;let n;if(ok){const g=fmGap();if(Date.now()+60000+mDur()*1000+10*60000>g.next){ok=0;toast('Sonraki lig maçına yeterli zaman kalmadı, maç yapılamaz')}else if(fmCamp()){ok=0;toast('Kamp maçınla çakışıyor, maç yapılamaz')}else if(fmOf(pid).some(z=>z.id!=id&&z.st=='acc')){ok=0;toast('Bu arada zaten bir dostluk maçın var')}}
+ n=ok?{...d,st:'acc',t0:Date.now()+60000,sd:hs(code+'|fm|'+id)}:{...d,st:'rej'};FMQ={...FMQ,[id]:n};W('/fm/'+id,n);snd(ok?'ok':'click');if(ok)toast('✅ Dostluk maçı 1 dakika sonra başlıyor');$('#modal').classList.remove('on');$('#modal').dataset.fm='';render()}
 function fmTick(force){if(!L||L.status!='play')return;const now=Date.now();
  Object.values(FMQ).forEach(d=>{
   /* sonucu kabul eden menajerin cihazı hesaplar; o yoksa isteyen 20 sn sonra hesaplar */
   if(d.st=='acc'&&!d.x&&now>=d.t0-1500&&(d.to==pid||(d.from==pid&&now>d.t0+20000))){const H=T[d.from],A=T[d.to];if(H&&A){try{const x=sim(H,A,d.sd);const n={...d,x:{...x,h:d.from,a:d.to}};FMQ={...FMQ,[d.id]:n};W('/fm/'+d.id,n)}catch(e){console.error(e)}}}
   /* maç bitince menajerlerin canlı değişiklikleriyle sonuç kesinleşir */
   if(d.st=='acc'&&d.x&&!d.cf&&d.x.in&&now>=d.t0+mDur()*1000+3000&&(d.to==pid||(d.from==pid&&now>d.t0+mDur()*1000+25000))){const q=cqFor(fmN(d.id),0);if(q.length){try{const x2=simRe(d.x,q),n={...d,x:{...x2,h:d.from,a:d.to},cf:1};FMQ={...FMQ,[d.id]:n};W('/fm/'+d.id,n)}catch(e){console.error(e)}}}
-  if(d.st=='acc'&&d.x&&(d.from==pid||d.to==pid)&&now>=d.t0&&now<d.t0+mDur()*1000&&!(V.fmA||(V.fmA={}))[d.id]){V.fmA[d.id]=1;snd('whistle');toast('🤝 Hazırlık maçı başladı! İzlemek için Maçlar sekmesine ya da ana sayfaya bak.');if(V.s=='hub'&&!LV.on)render()}});
+  if(d.st=='acc'&&d.x&&(d.from==pid||d.to==pid)&&now>=d.t0&&now<d.t0+mDur()*1000&&!(V.fmA||(V.fmA={}))[d.id]){V.fmA[d.id]=1;snd('whistle');toast('🤝 Dostluk maçı başladı! İzlemek için Maçlar sekmesine ya da ana sayfaya bak.');if(V.s=='hub'&&!LV.on)render()}});
  /* gelen istek: karşı tarafın ekranında hemen açılır */
  const inc=Object.values(FMQ).find(d=>d.to==pid&&d.st=='req'&&now-d.ts<180000&&!(V.fmS||(V.fmS={}))[d.id]),m=$('#modal');
  if(inc&&V.s=='hub'&&!LV.on&&!(m.classList.contains('on')&&!m.dataset.fm)){V.fmS[inc.id]=1;const fr=T[inc.from];
-  m.dataset.fm='1';m.innerHTML=`<div class="box" style="max-width:380px;margin-top:18vh;text-align:center"><div style="font-size:42px">🤝</div><h2 style="margin:6px 0;justify-content:center">Hazırlık maçı isteği</h2>${fr?bdg(fr,1):''}<p class="small"><b>${esc(inc.fn)}</b>${fr&&fr.mgr?' ('+esc(fr.mgr)+')':''} seninle hazırlık maçı yapmak istiyor. Kabul edersen maç <b>1 dakika sonra</b> başlar; izlerken oyuncu değişikliği ve taktik değişikliği yapabilirsin. Sonuç puan tablosuna yazılmaz.</p>
+  m.dataset.fm='1';m.innerHTML=`<div class="box" style="max-width:380px;margin-top:18vh;text-align:center"><div style="font-size:42px">🤝</div><h2 style="margin:6px 0;justify-content:center">Dostluk maçı isteği</h2>${fr?bdg(fr,1):''}<p class="small"><b>${esc(inc.fn)}</b>${fr&&fr.mgr?' ('+esc(fr.mgr)+')':''} seninle dostluk maçı yapmak istiyor. Kabul edersen maç <b>1 dakika sonra</b> başlar; izlerken oyuncu değişikliği ve taktik değişikliği yapabilirsin. Sonuç puan tablosuna yazılmaz.</p>
    <div class="row" style="gap:8px"><button class="btn ghost" style="margin:0" onclick="fmAns('${inc.id}',0)">Reddet</button><button class="btn" style="margin:0" onclick="fmAns('${inc.id}',1)">Kabul et</button></div></div>`;m.classList.add('on');snd('msg')}
  if(force&&V.s=='hub'&&!LV.on&&(V.tab=='home'||V.tab=='mac'))render()}
 setInterval(()=>{try{fmTick()}catch(e){}},1500);
 function fmFX(id){const d=FMQ[id];if(!d||!d.x)return null;const A=T[d.from],B=T[d.to];if(!A||!B)return null;return{x:d.x,A,B,K:d.t0,k:'fm'}}
 const fmN=id=>-100000-(hs(id)%90000);
 function fmLive(id,rep){const fx=fmFX(id);if(!fx)return toast('Maç birazdan başlıyor');const d=FMQ[id];if(rep==null)rep=Date.now()>=d.t0+mDur()*1000?1:0;live(fmN(id),0,rep,fx);LV.fm=id}
-function fmSum(id){const fx=fmFX(id);if(!fx)return;fxSum(fx,'🤝 Hazırlık maçı · menajerler arası',`fmLive('${id}',1)`,'Menajerler arası hazırlık maçının sonucu puan tablosuna yazılmaz.')}
-function fmInCard(){const now=Date.now(),inc=Object.values(FMQ).filter(d=>d.to==pid&&d.st=='req'&&now-d.ts<180000);return inc.map(d=>`<div class="card" style="border-color:var(--g)"><b>🤝 ${esc(d.fn)} hazırlık maçı istiyor</b><div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost sm" style="margin:0" onclick="fmAns('${d.id}',0)">Reddet</button><button class="btn sm" style="margin:0" onclick="fmAns('${d.id}',1)">Kabul et</button></div></div>`).join('')}
+function fmSum(id){const fx=fmFX(id);if(!fx)return;fxSum(fx,'🤝 Dostluk maçı',`fmLive('${id}',1)`,'Menajerler arası dostluk maçının sonucu puan tablosuna yazılmaz.')}
+function fmInCard(){const now=Date.now(),inc=Object.values(FMQ).filter(d=>d.to==pid&&d.st=='req'&&now-d.ts<180000);return inc.map(d=>`<div class="card" style="border-color:var(--g)"><b>🤝 ${esc(d.fn)} dostluk maçı istiyor</b><div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost sm" style="margin:0" onclick="fmAns('${d.id}',0)">Reddet</button><button class="btn sm" style="margin:0" onclick="fmAns('${d.id}',1)">Kabul et</button></div></div>`).join('')}
 function fmCard(){if(!L||L.status!='play')return'';const now=Date.now(),ls=Object.values(FMQ).filter(d=>d.from==pid||d.to==pid).sort((a,b)=>(b.t0||b.ts)-(a.t0||a.ts)),d=ls[0];if(!d)return'';const op=T[d.from==pid?d.to:d.from],on=op?esc(op.name):'Rakip';
- if(d.st=='req'){if(d.from!=pid||now-d.ts>180000)return'';return`<div class="card"><b>🤝 Hazırlık maçı isteği gönderildi</b><p class="mut small" style="margin:4px 0 0">${on} menajerinin cevabı bekleniyor.</p></div>`}
- if(d.st=='rej'){if(d.from!=pid||now-d.ts>600000)return'';return`<div class="card"><b>🤝 ${on} hazırlık maçı isteğini reddetti</b></div>`}
+ if(d.st=='req'){if(d.from!=pid||now-d.ts>180000)return'';return`<div class="card"><b>🤝 Dostluk maçı isteği gönderildi</b><p class="mut small" style="margin:4px 0 0">${on} menajerinin cevabı bekleniyor.</p></div>`}
+ if(d.st=='rej'){if(d.from!=pid||now-d.ts>600000)return'';return`<div class="card"><b>🤝 ${on} dostluk maçı isteğini reddetti</b></div>`}
  if(d.st!='acc')return'';const end=d.t0+mDur()*1000;if(now>end+3*3600e3)return'';const H=T[d.from],A=T[d.to];
  const st=now<d.t0?`⏳ ${Math.ceil((d.t0-now)/1000)} sn sonra başlıyor`:now<end?'🔴 Canlı':`Bitti · <b>${d.x?d.x.hg+'–'+d.x.ag:''}</b>`;
- return`<div class="card" style="border-color:var(--g)"><div class="row sp"><b>🤝 Hazırlık maçı</b><small class="mut">${st}</small></div><div class="small" style="margin:6px 0">${H?esc(H.name):''} – ${A?esc(A.name):''}</div>${d.x?(now<end?`<button class="btn sm" onclick="fmLive('${d.id}')">▶ İzle</button>`:`<button class="btn ghost sm" onclick="fmSum('${d.id}')">📊 Maç özeti</button>`):''}</div>`}
+ return`<div class="card" style="border-color:var(--g)"><div class="row sp"><b>🤝 Dostluk maçı</b><small class="mut">${st}</small></div><div class="small" style="margin:6px 0">${H?esc(H.name):''} – ${A?esc(A.name):''}</div>${d.x?(now<end?`<button class="btn sm" onclick="fmLive('${d.id}')">▶ İzle</button>`:`<button class="btn ghost sm" onclick="fmSum('${d.id}')">📊 Maç özeti</button>`):''}</div>`}
+/* canlı maç açılırken / taktiğe geçerken arkada açık kalan pencereleri (haberler, takım, pazarlık) kapat */
+function hubModalsOff(){V.txo=null;V.tmo=null;V.tmf=null;V.ngo=null;V.nho=null;const m=$('#modal');if(m&&!m.dataset.fm){m.classList.remove('on');m.dataset.tx='';m.dataset.tm='';m.dataset.ng=''}}
 function lxSel(k){LX.sel=LX.sel===k?null:k;snd('click');lxRender(1)}
 function lxSub(bid){if(LX.sel==null)return toast('Önce sahadan çıkacak oyuncuya dokun');const s=lxSide(),I=lvIn(LV.x,LV.H2?2:1)||lvIn(LV.x,1),all=[...I[s].pl,...(I[s].bn||[]),...(LV.m.IN[s].pl||[])],sl=LX.slot[s][LX.sel],o=all.find(p=>p.n==sl.n);
  if(!o)return;if(sl.rc)return toast('Kırmızı kart gören oyuncu değiştirilemez');lxCmd({k:'sub',o:o.id,i:bid})}
