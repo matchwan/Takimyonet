@@ -2752,12 +2752,12 @@ function tlBuyH(id,oid){const t=my(),o=T[oid],p=P[id];if(!o||!p||!(o.tl||{})[id]
  txLog(`${t.name}, ${p.n} transferini ${o.name} takımından ${m1(pr)} M€ bedelle yaptı.`);putT(pid,{...t,bud:r1(t.bud-pr),sq:[...t.sq,id],bx:{...(t.bx||{}),[id]:{pr,from:oid,ts:Date.now()}},tn:tlLog(t,`🛒 ${p.n}, ${o.name} menajerinden ${m1(pr)} M€ karşılığında alındı.`)});snd('buy');toast(p.n+' kadroya katıldı');render()}
 /* ---- Taktik: oyuncu penceresi (rol / talimat sekmeleri) ---- */
 function tkDraw(){const m=$('#modal');if(!m)return;if(V.tkm==null||V.s!='hub'||V.tab!='taktik'){if(m.dataset.tk){m.classList.remove('on');m.dataset.tk=''}return}
- const t=my();if(!t)return;const s=teamStr(t),i=V.tkm,fsl=s.xs[i];if(!fsl){V.tkm=null;return tkDraw()}const p=fsl.p,tb=V.tkt||'r';
+ const t=my();if(!t)return;const s=teamStr(t),i=V.tkm,fsl=s.xs[i];if(!fsl){V.tkm=null;return tkDraw()}const p=fsl.p,tb=V.tkt||'r';/* aynı oyuncu ve sekme yeniden çizilirken kaydırma yerini koru */const oc=m.querySelector('.tkc'),keep=m.dataset.tk&&V.tkK===i+'_'+tb,sc0=keep&&oc?oc.scrollTop:0;V.tkK=i+'_'+tb;
  const role=`<p class="mut small" style="margin:0 0 8px">Bu mevkideki oyuncunun maç içi görevi. Rol mevkiye bağlıdır, oyuncuyu değiştirsen de kalır; diziliş değişince sıfırlanır.</p>${ROLES[fsl.g].map(r=>`<div class="rl2${fsl.ro.k==r.k?' on':''}" onclick="setRole(${i},'${r.k}')"><b>${r.i} ${r.n}</b>${fsl.ro.k==r.k?' <span class="chg up">Seçili</span>':''}<div class="mut small" style="margin:2px 0 5px">${r.d}</div><div class="chips" style="gap:4px">${rfx(r)}</div></div>`).join('')}`;
  m.innerHTML=`<div class="box tkb"><button class="tkx" onclick="tkClose()" title="Kapat">✕</button><div class="row" style="gap:10px;margin-right:40px">${p.id>=0?`<div class="avw">${av(p,0)}</div>`:''}<div class="grow" style="min-width:0"><b style="font-size:17px">${esc(p.id>=0?p.n:'Boş mevki')}</b><div class="mut small">${POSN[fsl.sp]||''} · ${esc(fsl.ro.n||'')}</div></div></div>
  <div class="tkt"><button class="${tb=='r'?'on':''}" onclick="V.tkt='r';snd('click');tkDraw()">🎭 Rol</button><button class="${tb=='i'?'on':''}" onclick="V.tkt='i';snd('click');tkDraw()">📋 Talimatlar</button></div>
  <div class="tkc">${tb=='r'?role:piCard(i,fsl,t)}</div>${p.id>=0?`<div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost sm grow" style="margin:0" onclick="setSP('cap',${t.sp&&t.sp.cap==p.id?"''":p.id});tkDraw()">${t.sp&&t.sp.cap==p.id?'© Kaptanlığı kaldır':'© Kaptan yap'}</button><button class="btn ghost sm grow" style="margin:0" onclick="setSP('vc',${t.sp&&t.sp.vc==p.id?"''":p.id});tkDraw()">${t.sp&&t.sp.vc==p.id?'Ⓥ Yardımcılığı kaldır':'Ⓥ Yardımcı kaptan'}</button></div>`:''}<div class="row" style="gap:8px;margin-top:10px">${p.id>=0?`<button class="btn ghost sm grow" style="margin:0" onclick="tkClose();openP(${p.id})">👤 Profil</button>`:''}</div></div>`;
- if(!m.dataset.tk){m.scrollTop=0}m.dataset.tk='1';m.classList.add('on')}
+ if(!m.dataset.tk){m.scrollTop=0}m.dataset.tk='1';m.classList.add('on');const nc=m.querySelector('.tkc');if(nc&&sc0)nc.scrollTop=sc0}
 function tkClose(){V.tkm=null;V.sel=null;const m=$('#modal');m.classList.remove('on');m.dataset.tk='';snd('click');render()}
 function tkSwap(){V.tkm=null;const m=$('#modal');m.classList.remove('on');m.dataset.tk='';toast('Yerini değiştirmek istediğin oyuncuya dokun');render()}
 /* ---- Üst bilgi çubuğu: sonraki maça kalan süre / canlı maça dön ---- */
@@ -3365,7 +3365,7 @@ function chemCard(t,xs){const c=chemOf(t,xs),col=c.v>=75?'var(--g)':c.v>=55?'#ff
 function capCard(){const t=my();if(!t||!L||L.status!='play')return'';const n=txRecent(t);if(n<5)return'';const cp=t.sp&&P[t.sp.cap]?P[t.sp.cap]:(xi(t)[0]||{}).p;const nm=cp&&cp.n?sn(cp.n):'Kaptan';
  return`<div class="card" style="border-color:#ff8a7a"><b>🗣️ Kaptan ${esc(nm)}</b><p class="small" style="margin:6px 0 0">“Hocam, son maçtan beri ${n} oyuncu gelip gitti. Soyunma odasında kimse kimseyi tanımıyor, takımın havası bozuldu. Biraz istikrar lazım, bu kadroya güvenelim.”</p><p class="mut small" style="margin:6px 0 0">Kadro uyumu ve oyuncu moralleri düşük. Bir sonraki lig maçından sonra toparlanır.</p></div>`}
 /* ===== SÜRÜM KONTROLÜ: herkes aynı sürümde olmalı (sonuçları lobi kurucusunun cihazı hesaplar) ===== */
-const APPV=20261218.8;
+const APPV=20261218.9;
 /* yeni sürüm yayınlandı mı? sayfanın kendisini önbelleksiz indirip sürüm numarasına bakar */
 function updReload(){const u=location.pathname+'?v='+Date.now()+location.hash;try{location.replace(u)}catch(e){location.reload()}}
 function updShow(v){if(document.getElementById('updb'))return;const d=document.createElement('div');d.id='updb';
