@@ -2066,7 +2066,7 @@ function fin(n){if(!L||!L.fx||!(n>=0&&n<L.fx.length))return false;return Date.no
 function RV(){const o={};if(!L||!L.fx||!L.fx.length)return o;const sl=slots(),now=Date.now();Object.keys(R).forEach(k=>{if(sl[k]!=null&&now>=mEnd(sl,k))o[k]=R[k]});return o}
 function visTick(){if(!L||L.status!='play'||!L.fx||!L.fx.length)return;nextSeason();if(poolGrow()&&V.s=='hub')render();payout();cupPay();seasonEnd();homePay();const sl=slots(),now=Date.now(),k=sl.filter((_,i)=>now>=mEnd(sl,i)).length+'|'+sl.filter(t=>t<=now).length+'|'+(L.pf?Object.keys(CP).filter(j=>now>=frT(+j)+mDur()*1000).length:0)+'|'+Object.values(CU).filter(c=>cupDone(c.s,c.d)).length;if(k===V.vk)return;const f=V.vk==null;V.vk=k;if(f)return;applyProg();if(V.s=='hub')render();champ()}
 const fxs=n=>L.fx[n].split('|').map(s=>s.split(':'));
-function fixtures(ids){ids=[...ids];if(ids.length%2)ids.push('BAY');const n=ids.length,a=[...ids],rs=[];for(let r=0;r<n-1;r++){const m=[];for(let i=0;i<n/2;i++){let h=a[i],v=a[n-1-i];if(i==0&&r%2)[h,v]=[v,h];if(h!='BAY'&&v!='BAY')m.push(h+':'+v)}rs.push(m);a.splice(1,0,a.pop())}
+function fixtures(ids){ids=[...ids];if(ids.length%2)ids.push('BAY');const n=ids.length,a=[...ids],rs=[];for(let r=0;r<n-1;r++){const m=[];for(let i=0;i<n/2;i++){let h=a[i],v=a[n-1-i];/* iç saha / deplasman dönüşümlü: kimse üst üste 2'den fazla aynı yerde oynamaz; ikinci yarı ayna */if(i==0?r%2:i%2)[h,v]=[v,h];if(h!='BAY'&&v!='BAY')m.push(h+':'+v)}rs.push(m);a.splice(1,0,a.pop())}
 return[...rs,...rs.map(m=>m.map(x=>x.split(':').reverse().join(':')))].map(m=>m.join('|'))}
 function autoBuy(c){posFixAll();const n=c.squad,rest=n-2,d=Math.ceil(rest*.38),mf=Math.ceil(rest*.37),need=['G','G',...Array(Math.round(d*.4)).fill('FB'),...Array(d-Math.round(d*.4)).fill('CB'),...Array(mf-1).fill('M'),...Array(1+Math.floor((rest-d-mf)/2)).fill('W'),...Array(rest-d-mf-Math.floor((rest-d-mf)/2)).fill('F')].sort(()=>Math.random()-.5);let bud=c.budget;const sq=[];
 need.forEach((pos,i)=>{const k=need.length-i-1,cap=(bud-k*.6)/Math.max(1,(k+1)/3);let cs=P.filter(p=>!p.yt&&p.pos==pos&&!sq.includes(p.id)&&p.v<=cap).sort((a,b)=>b.o-a.o).slice(0,4);
@@ -3379,7 +3379,7 @@ function chemCard(t,xs){const c=chemOf(t,xs),col=c.v>=75?'var(--g)':c.v>=55?'#ff
 function capCard(){const t=my();if(!t||!L||L.status!='play')return'';const n=txRecent(t);if(n<6)return'';const cp=t.sp&&P[t.sp.cap]?P[t.sp.cap]:(xi(t)[0]||{}).p;const nm=cp&&cp.n?sn(cp.n):'Kaptan';
  return`<div class="card" style="border-color:#ff8a7a"><b>🗣️ Kaptan ${esc(nm)}</b><p class="small" style="margin:6px 0 0">“Hocam, son maçtan beri ${n} oyuncu gelip gitti. Soyunma odasında kimse kimseyi tanımıyor, takımın havası bozuldu. Biraz istikrar lazım, bu kadroya güvenelim.”</p><p class="mut small" style="margin:6px 0 0">Kadro uyumu ve oyuncu moralleri düşük. Bir sonraki lig maçından sonra toparlanır.</p></div>`}
 /* ===== SÜRÜM KONTROLÜ: herkes aynı sürümde olmalı (sonuçları lobi kurucusunun cihazı hesaplar) ===== */
-const APPV=20261218.95;
+const APPV=20261218.96;
 /* yeni sürüm yayınlandı mı? sayfanın kendisini önbelleksiz indirip sürüm numarasına bakar */
 function updReload(){const u=location.pathname+'?v='+Date.now()+location.hash;try{location.replace(u)}catch(e){location.reload()}}
 function updShow(v){if(document.getElementById('updb'))return;const d=document.createElement('div');d.id='updb';
