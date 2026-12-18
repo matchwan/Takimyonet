@@ -3222,11 +3222,11 @@ function meTalk(m,e,O){
 function live(n,i,rep,FX){if(LV.on)return;const src=FX?null:rep?(fin(n)?R[n]:null):(R[n]||PV[n]),x=FX?FX.x:src&&src.m[i];
   if(!x||!x.in){if(rep&&!FX)return openM(n,i);return}
   const A=FX?FX.A:T[x.h],B=FX?FX.B:T[x.a],d=lvD(),D=rep?{cd:0,h:Math.max(d.h,60),ht:4}:d;
-  Object.assign(LV,{on:1,TM:[A,B],n,i,x,rep:rep?1:0,fr:FX?1:0,cpc:FX&&n>-900&&!rep?1:0,fk:FX?FX.k:-1,D,K:rep?0:(FX?FX.K:slots()[n])+D.cd*1000,w:0,ph:0,fin:0,fx:null,hid:0,go:0,cm:[],sp:1,l:0,big:null,own:(!FX||(n>-900&&!rep))&&(x.h==pid||x.a==pid),lk:-1,sc:[0,0],hd:[],m:null,sg:[[],[]],H2:0});
+  Object.assign(LV,{on:1,TM:[A,B],n,i,x,rep:rep?1:0,fr:FX?1:0,cpc:FX&&(n>-900||FX.k=='fm')&&!rep?1:0,fk:FX?FX.k:-1,D,K:rep?0:(FX?FX.K:slots()[n])+D.cd*1000,w:0,ph:0,fin:0,fx:null,hid:0,go:0,cm:[],sp:1,l:0,big:null,own:(!FX||((n>-900||FX.k=='fm')&&!rep))&&(x.h==pid||x.a==pid),lk:-1,sc:[0,0],hd:[],m:null,sg:[[],[]],H2:0});
   LV.sd=code+'|'+n+'_'+i;LV.kc=lvKits(A,B);LV.kb=LV.kc.map(k=>`color-mix(in srgb,${k} 62%,#000)`);LV.ink=LV.kc.map(lvInk);LV.cd3=tAbbr(A.name,B.name);
   const I1=lvIn(x,1);LV.no=lvNums(I1);LV.nm0=[...I1[0].pl,...I1[1].pl].map(p=>p.n);
   /* ilk yarıyı kaydederek simüle et (sonuçla birebir aynı) */
-  const m=ME.create(I1,x.sd,true,FX&&!(n>-900&&!rep)?[]:cqFor(n,i));ME.runHalf(m,1);LV.m=m;LV.nsb=[0,0];crInit();LV.sg[0]=meSched(m,0,m.F.length,D.h);
+  const m=ME.create(I1,x.sd,true,FX&&!((n>-900||FX.k=='fm')&&!rep)?[]:cqFor(n,i));ME.runHalf(m,1);LV.m=m;LV.nsb=[0,0];crInit();LV.sg[0]=meSched(m,0,m.F.length,D.h);
   const tc=[0,1].map(s=>(x.tc1&&x.tc1[s])||(x.tc&&x.tc[s])||{});
   $('#lv').innerHTML=`<div class="box"><div class="row sp"><span style="text-align:center;width:32%">${bdg(A)}<div class="small"><b>${esc(A.name)}</b></div><div class="mut small">${esc(tc[0].f||'')}</div></span><div style="text-align:center"><div class="score" id="lvs">0–0</div><span class="pk" id="lvt">1′</span></div><span style="text-align:center;width:32%">${bdg(B)}<div class="small"><b>${esc(B.name)}</b></div><div class="mut small">${esc(tc[1].f||'')}</div></span></div>
 <canvas id="lcv" width="1040" height="600" style="width:100%;height:auto;border-radius:14px;display:block"></canvas><div id="lvc"></div><div id="lvh" style="display:none"><button class="btn alt" onclick="lvTac()">🧠 Taktik ve değişiklik</button><div class="mut small" style="text-align:center">Süre bitince ikinci yarı otomatik başlar.</div></div>
@@ -3381,16 +3381,19 @@ function fmTick(force){if(!L||L.status!='play')return;const now=Date.now();
  Object.values(FMQ).forEach(d=>{
   /* sonucu kabul eden menajerin cihazı hesaplar; o yoksa isteyen 20 sn sonra hesaplar */
   if(d.st=='acc'&&!d.x&&now>=d.t0-1500&&(d.to==pid||(d.from==pid&&now>d.t0+20000))){const H=T[d.from],A=T[d.to];if(H&&A){try{const x=sim(H,A,d.sd);const n={...d,x:{...x,h:d.from,a:d.to}};FMQ={...FMQ,[d.id]:n};W('/fm/'+d.id,n)}catch(e){console.error(e)}}}
+  /* maç bitince menajerlerin canlı değişiklikleriyle sonuç kesinleşir */
+  if(d.st=='acc'&&d.x&&!d.cf&&d.x.in&&now>=d.t0+mDur()*1000+3000&&(d.to==pid||(d.from==pid&&now>d.t0+mDur()*1000+25000))){const q=cqFor(fmN(d.id),0);if(q.length){try{const x2=simRe(d.x,q),n={...d,x:{...x2,h:d.from,a:d.to},cf:1};FMQ={...FMQ,[d.id]:n};W('/fm/'+d.id,n)}catch(e){console.error(e)}}}
   if(d.st=='acc'&&d.x&&(d.from==pid||d.to==pid)&&now>=d.t0&&now<d.t0+mDur()*1000&&!(V.fmA||(V.fmA={}))[d.id]){V.fmA[d.id]=1;snd('whistle');toast('🤝 Hazırlık maçı başladı! İzlemek için Maçlar sekmesine ya da ana sayfaya bak.');if(V.s=='hub'&&!LV.on)render()}});
  /* gelen istek: karşı tarafın ekranında hemen açılır */
  const inc=Object.values(FMQ).find(d=>d.to==pid&&d.st=='req'&&now-d.ts<180000&&!(V.fmS||(V.fmS={}))[d.id]),m=$('#modal');
  if(inc&&V.s=='hub'&&!LV.on&&!(m.classList.contains('on')&&!m.dataset.fm)){V.fmS[inc.id]=1;const fr=T[inc.from];
-  m.dataset.fm='1';m.innerHTML=`<div class="box" style="max-width:380px;margin-top:18vh;text-align:center"><div style="font-size:42px">🤝</div><h2 style="margin:6px 0;justify-content:center">Hazırlık maçı isteği</h2>${fr?bdg(fr,1):''}<p class="small"><b>${esc(inc.fn)}</b>${fr&&fr.mgr?' ('+esc(fr.mgr)+')':''} seninle hazırlık maçı yapmak istiyor. Kabul edersen maç <b>1 dakika sonra</b> başlar; sonuç puan tablosuna yazılmaz.</p>
+  m.dataset.fm='1';m.innerHTML=`<div class="box" style="max-width:380px;margin-top:18vh;text-align:center"><div style="font-size:42px">🤝</div><h2 style="margin:6px 0;justify-content:center">Hazırlık maçı isteği</h2>${fr?bdg(fr,1):''}<p class="small"><b>${esc(inc.fn)}</b>${fr&&fr.mgr?' ('+esc(fr.mgr)+')':''} seninle hazırlık maçı yapmak istiyor. Kabul edersen maç <b>1 dakika sonra</b> başlar; izlerken oyuncu değişikliği ve taktik değişikliği yapabilirsin. Sonuç puan tablosuna yazılmaz.</p>
    <div class="row" style="gap:8px"><button class="btn ghost" style="margin:0" onclick="fmAns('${inc.id}',0)">Reddet</button><button class="btn" style="margin:0" onclick="fmAns('${inc.id}',1)">Kabul et</button></div></div>`;m.classList.add('on');snd('msg')}
  if(force&&V.s=='hub'&&!LV.on&&(V.tab=='home'||V.tab=='mac'))render()}
 setInterval(()=>{try{fmTick()}catch(e){}},1500);
 function fmFX(id){const d=FMQ[id];if(!d||!d.x)return null;const A=T[d.from],B=T[d.to];if(!A||!B)return null;return{x:d.x,A,B,K:d.t0,k:'fm'}}
-function fmLive(id,rep){const fx=fmFX(id);if(!fx)return toast('Maç birazdan başlıyor');const d=FMQ[id];if(rep==null)rep=Date.now()>=d.t0+mDur()*1000?1:0;live(-100000-(hs(id)%90000),0,rep,fx);LV.fm=id}
+const fmN=id=>-100000-(hs(id)%90000);
+function fmLive(id,rep){const fx=fmFX(id);if(!fx)return toast('Maç birazdan başlıyor');const d=FMQ[id];if(rep==null)rep=Date.now()>=d.t0+mDur()*1000?1:0;live(fmN(id),0,rep,fx);LV.fm=id}
 function fmSum(id){const fx=fmFX(id);if(!fx)return;fxSum(fx,'🤝 Hazırlık maçı · menajerler arası',`fmLive('${id}',1)`,'Menajerler arası hazırlık maçının sonucu puan tablosuna yazılmaz.')}
 function fmInCard(){const now=Date.now(),inc=Object.values(FMQ).filter(d=>d.to==pid&&d.st=='req'&&now-d.ts<180000);return inc.map(d=>`<div class="card" style="border-color:var(--g)"><b>🤝 ${esc(d.fn)} hazırlık maçı istiyor</b><div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost sm" style="margin:0" onclick="fmAns('${d.id}',0)">Reddet</button><button class="btn sm" style="margin:0" onclick="fmAns('${d.id}',1)">Kabul et</button></div></div>`).join('')}
 function fmCard(){if(!L||L.status!='play')return'';const now=Date.now(),ls=Object.values(FMQ).filter(d=>d.from==pid||d.to==pid).sort((a,b)=>(b.t0||b.ts)-(a.t0||a.ts)),d=ls[0];if(!d)return'';const op=T[d.from==pid?d.to:d.from],on=op?esc(op.name):'Rakip';
