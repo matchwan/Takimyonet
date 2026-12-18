@@ -3361,7 +3361,7 @@ const APPV=20261218.5;
 /* yeni sürüm yayınlandı mı? sayfanın kendisini önbelleksiz indirip sürüm numarasına bakar */
 function updReload(){const u=location.pathname+'?v='+Date.now()+location.hash;try{location.replace(u)}catch(e){location.reload()}}
 function updShow(v){if(document.getElementById('updb'))return;const d=document.createElement('div');d.id='updb';
- d.innerHTML='<span>🔄 <b>Oyunda güncelleme var!</b><small>Yeni özelliklerin çalışması ve maç sonuçlarının herkeste aynı görünmesi için sayfayı yenile.</small></span><button class="btn sm" onclick="updReload()">Sayfayı yenile</button>';document.body.appendChild(d);try{snd('msg')}catch(e){}}
+ d.innerHTML='<span>🔄 <b>Oyunda güncelleme var!</b><small>Yeni özellikleri görmek için sayfayı yenile.</small></span><button class="btn sm" onclick="updReload()">Sayfayı yenile</button>';document.body.appendChild(d);try{snd('msg')}catch(e){}}
 async function updCheck(){if(document.hidden||document.getElementById('updb'))return;try{const r=await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'});if(!r.ok)return;const t=await r.text(),m=t.match(/const APPV=([\d.]+);/);if(m&&+m[1]>APPV)updShow(+m[1])}catch(e){}}
 setInterval(updCheck,60000);setTimeout(updCheck,8000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)updCheck()});
 function verTick(){const t=my();if(t&&!t.bot&&t.av!==APPV&&!(t.av>APPV))putT(pid,{...t,av:APPV})}
