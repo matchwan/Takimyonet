@@ -1868,7 +1868,8 @@ function bondMap(){const ks=Object.keys(R).filter(n=>fin(+n)),k=code+'|'+ks.leng
   for(let i=0;i<pl.length;i++)for(let j=i+1;j<pl.length;j++)if(pl[i].id>=0&&pl[j].id>=0&&bNb(f,i,j)){const q=bKey(pl[i].id,pl[j].id);cnt[q]=(cnt[q]||0)+1}})}));
  BDC.k=k;BDC.cnt=cnt;BDC.last=last;return BDC}
 const bondC=(a,b)=>bondMap().cnt[bKey(a,b)]||0;
-function txRecent(t){if(!t||!L)return 0;const cut=Date.now()-(L.cfg&&L.cfg.mode=='test'?3*6e4:3*36e5);return(t.tn||[]).filter(e=>e&&e.ts>=cut&&/^(💰|🛒)/.test(e.txt||'')).length}
+/* bu maç arasında (son lig maçından bu yana) yapılan alım/satım sayısı */
+function txRecent(t){if(!t||!L)return 0;let cut=-Infinity;try{if(L.fx&&L.fx.length){const sl=slots(),now=Date.now(),ni=sl.findIndex(x=>x>now);cut=ni>0?sl[ni-1]:ni<0?sl[sl.length-1]:-Infinity}}catch(e){}if(cut==-Infinity)cut=Date.now()-(L.cfg&&L.cfg.mode=='test'?3*6e4:3*36e5);return(t.tn||[]).filter(e=>e&&e.ts>=cut&&/^(💰|🛒)/.test(e.txt||'')).length}
 function chemOf(t,xs){xs=xs||xi(t);const pl=xs.filter(e=>e.p&&e.p.id>=0),ff=t.tac&&t.tac.f;let sum=0,np=0;const pairs=[];
  for(let i=0;i<pl.length;i++)for(let j=i+1;j<pl.length;j++)if(bNb(ff,pl[i].i,pl[j].i)){const c=bondC(pl[i].p.id,pl[j].p.id);sum+=Math.min(1,c/12);np++;if(c>=3)pairs.push([pl[i].p,pl[j].p,c])}
  const bond=np?sum/np:0,lm=bondMap().last[t.id],cont=lm?pl.filter(e=>lm.ids.includes(e.p.id)).length/11:0,tx=txRecent(t),ex=Math.max(0,tx-2),pen=Math.min(30,ex*6);
@@ -3330,9 +3331,16 @@ function lxCmd(o){if(!LV.on||LV.rep||LV.fin)return;const s=lxSide(),n=LV.n,i=LV.
  CQD={...CQD,[key]:{...(CQD[key]||{}),[s]:l}};W('/cmd/q'+n+'_'+i+'_'+s,{n,i,s,l});
  LX.sel=null;snd('ok');toast(o.k=='sub'?'🔁 Değişiklik bir sonraki duran topta yapılacak':'🧠 Taktik bir sonraki duran topta devreye girecek');lvResim();lxRender(1)}
 /* menajer varlık sinyali: canlı ekran açıkken ~1 gerçek dakikalık 'buradayım' kaydı yenilenir; kesilirse asistan devralır */
-function lxHb(){if(!LV.on||!LV.own||LV.rep||(LV.fr&&!LV.cpc)||LV.fin||document.hidden)return;const clk=LX.clk||0,G=Math.round(2700/Math.max(1,LV.D.h)*60),l=lxCQ(),hb=l.filter(d=>d.k=='hb'),last=hb.length?hb[hb.length-1].u:-1;if(last-clk>G*.6)return;
- const s=lxSide(),n=LV.n,i=LV.i,key=n+'_'+i,nl=[...l,{k:'hb',c:Math.round(clk),u:Math.round(clk+G)}];CQD={...CQD,[key]:{...(CQD[key]||{}),[s]:nl}};W('/cmd/q'+n+'_'+i+'_'+s,{n,i,s,l:nl});lvResim()}
-setInterval(()=>{try{lxHb()}catch(e){console.error(e)}},4000);
+/* canlı yayındaki gerçek zamanın maç saatine karşılığı (öne sarılan bölümler dahil) */
+function clkAtW(w){const D=LV.D,m=LV.m;if(!m||!m.FC||!m.FC.length)return 0;const fc=f=>m.FC[Math.max(0,Math.min(m.FC.length-1,Math.floor(f)))];
+ if(w<D.h){const P=mePos(LV.sg[0]||[],Math.max(0,w));return fc(P.f)}const e1=fc((m.HS&&m.HS[1]?m.HS[1]:m.FC.length)-1);if(w<D.h+D.ht)return e1;
+ if(LV.H2&&LV.sg[1]&&LV.sg[1].length){const P=mePos(LV.sg[1],Math.min(D.h,w-D.h-D.ht));return Math.max(e1,fc(P.f))}return Math.max(e1,2700+(w-D.h-D.ht)/D.h*2950)}
+function lxHb(){if(!LV.on||!LV.own||LV.rep||(LV.fr&&!LV.cpc)||LV.fin||document.hidden)return;const w=(Date.now()-LV.K)/1000,l=lxCQ(),hb=l.filter(d=>d.k=='hb'),last=hb.length?hb[hb.length-1].u:-1;
+ /* kayıt, ekranda önümüzdeki ~40 sn içinde oynanacak maç anını kapsıyorsa yenilemeye gerek yok */
+ if(last>=clkAtW(w+40))return;
+ const s=lxSide(),n=LV.n,i=LV.i,key=n+'_'+i,u=Math.round(clkAtW(w+80))+60,nl=[...l,{k:'hb',c:Math.round(LX.clk||0),u}];CQD={...CQD,[key]:{...(CQD[key]||{}),[s]:nl}};W('/cmd/q'+n+'_'+i+'_'+s,{n,i,s,l:nl});lvResim()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(()=>{try{lxHb()}catch(e){}},300)});
+setInterval(()=>{try{lxHb()}catch(e){console.error(e)}},2000);
 /* canlı maçta oyuncunun o anki kondisyonu (taktik ekranında gösterilir) */
 function liveFat(id){if(!LV.on||!LV.own||LV.rep||!LV.m||!LV.m.stS)return null;const s=lxSide(),m=LV.m,clk=LX.clk||0,h=LV.H2&&clk>=2700?2:1;let sn=null;for(const z of m.stS){if(z[0]==h&&z[1]<=clk+1)sn=z;else if(z[0]>h)break}if(!sn)return null;
  for(let k=0;k<11;k++){const j=s*11+k;if(sn[3][j]==id&&sn[4][j])return sn[2][j]}return null}
@@ -3350,14 +3358,14 @@ addEventListener('resize',()=>{try{bdDraw()}catch(e){}});
 function bdB(xs,e){const ff=(my()||{}).tac?my().tac.f:null;let n=0,mx=0;xs.forEach(z=>{if(z!==e&&z.p.id>=0&&bNb(ff,e.i,z.i)){const l=bLv(bondC(e.p.id,z.p.id));if(l){n++;mx=Math.max(mx,l)}}});return n?`<span class="bdb l${mx}" title="${n} oyuncuyla bağ">🔗${n}</span>`:''}
 function chemCard(t,xs){const c=chemOf(t,xs),col=c.v>=75?'var(--g)':c.v>=55?'#ffd166':'#ff8a7a',fx=Math.round((chemM(c.v)-1)*1000)/10,lv=n=>'🔗'.repeat(bLv(n));
  return`<div class="card chemcard"><div class="row sp"><b>🤝 Kadro uyumu</b><b style="font:800 20px 'Bricolage Grotesque';color:${col}">%${c.v}</b></div><div class="bb" style="margin:6px 0"><i style="width:${c.v}%;background:${col}"></i></div>
- <div class="mut small">Oyuncu bağları %${Math.round(c.bond*100)} · Son maçtaki 11 ile ortak %${Math.round(c.cont*100)}${c.ex?` · <b style="color:#ff8a7a">Son dönemde ${c.tx} alım/satım: −%${c.pen}</b>`:''} → maç gücü ${fx>=0?'+':''}${fx}%</div>
+ <div class="mut small">Oyuncu bağları %${Math.round(c.bond*100)} · Son maçtaki 11 ile ortak %${Math.round(c.cont*100)}${c.ex?` · <b style="color:#ff8a7a">Bu maç arasında ${c.tx} alım/satım: −%${c.pen}</b>`:''} → maç gücü ${fx>=0?'+':''}${fx}%</div>
  ${c.pairs.length?`<div style="margin-top:8px">${c.pairs.slice(0,6).map(([a,b,n])=>`<div class="row sp small" style="padding:3px 0;border-top:1px solid var(--bd)"><span>${esc(sn(a.n))} ↔ ${esc(sn(b.n))}</span><span>${lv(n)} <span class="mut">${n} maç</span></span></div>`).join('')}</div>`:'<p class="mut small" style="margin:6px 0 0">Henüz bağ yok. Yakın mevkilerde birlikte oynayan oyuncular 3 maçta 🔗, 7 maçta 🔗🔗, 12 maçta 🔗🔗🔗 bağ kurar.</p>'}
- <p class="mut small" style="margin:6px 0 0">Sahada bağlı oyuncular çizgiyle gösterilir: kesik beyaz 🔗, altın 🔗🔗, kalın yeşil 🔗🔗🔗. Bir oyuncuya dokununca yalnızca onun bağları öne çıkar. Aynı 11'le çıkmak ve birlikte oynayan oyuncuları korumak uyumu artırır; bağlı oyuncular arasında paslar daha isabetli olur. Kısa sürede çok oyuncu alıp satmak uyumu ve morali düşürür.</p></div>`}
+ <p class="mut small" style="margin:6px 0 0">Sahada bağlı oyuncular çizgiyle gösterilir: kesik beyaz 🔗, altın 🔗🔗, kalın yeşil 🔗🔗🔗. Bir oyuncuya dokununca yalnızca onun bağları öne çıkar. Aynı 11'le çıkmak ve birlikte oynayan oyuncuları korumak uyumu artırır; bağlı oyuncular arasında paslar daha isabetli olur. İki lig maçı arasında 2'den fazla oyuncu alıp satmak uyumu ve morali düşürür.</p></div>`}
 /* kaptanın şikâyeti: kısa sürede aşırı alım/satım */
 function capCard(){const t=my();if(!t||!L||L.status!='play')return'';const n=txRecent(t);if(n<5)return'';const cp=t.sp&&P[t.sp.cap]?P[t.sp.cap]:(xi(t)[0]||{}).p;const nm=cp&&cp.n?sn(cp.n):'Kaptan';
- return`<div class="card" style="border-color:#ff8a7a"><b>🗣️ Kaptan ${esc(nm)}</b><p class="small" style="margin:6px 0 0">“Hocam, son zamanlarda ${n} oyuncu gelip gitti. Soyunma odasında kimse kimseyi tanımıyor, takımın havası bozuldu. Biraz istikrar lazım, bu kadroya güvenelim.”</p><p class="mut small" style="margin:6px 0 0">Kadro uyumu ve oyuncu moralleri düşük. Bir süre transfer yapmazsan toparlanır.</p></div>`}
+ return`<div class="card" style="border-color:#ff8a7a"><b>🗣️ Kaptan ${esc(nm)}</b><p class="small" style="margin:6px 0 0">“Hocam, son maçtan beri ${n} oyuncu gelip gitti. Soyunma odasında kimse kimseyi tanımıyor, takımın havası bozuldu. Biraz istikrar lazım, bu kadroya güvenelim.”</p><p class="mut small" style="margin:6px 0 0">Kadro uyumu ve oyuncu moralleri düşük. Bir sonraki lig maçından sonra toparlanır.</p></div>`}
 /* ===== SÜRÜM KONTROLÜ: herkes aynı sürümde olmalı (sonuçları lobi kurucusunun cihazı hesaplar) ===== */
-const APPV=20261218.7;
+const APPV=20261218.8;
 /* yeni sürüm yayınlandı mı? sayfanın kendisini önbelleksiz indirip sürüm numarasına bakar */
 function updReload(){const u=location.pathname+'?v='+Date.now()+location.hash;try{location.replace(u)}catch(e){location.reload()}}
 function updShow(v){if(document.getElementById('updb'))return;const d=document.createElement('div');d.id='updb';
