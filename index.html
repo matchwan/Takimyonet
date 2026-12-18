@@ -2247,7 +2247,7 @@ function tlProc(w){let t=my();if(!t||!isClub()||w<0)return;let ch=0;
   let of=(t.of||[]).map(o=>o.st=='open'&&o.w<w-1?{...o,st:'exp'}:o);if(of.some((o,i)=>o!==(t.of||[])[i]))ch=1;
   if(t.ow!==w){const open=new Set(of.filter(o=>o.st=='open').map(o=>o.p));let n=0;
     t.sq.map(i=>P[i]).filter(p=>p&&!open.has(p.id)).sort((a,b)=>hu('o',w,pid,a.id)-hu('o',w,pid,b.id)).forEach(p=>{if(n>=2)return;const ff=formF(p);
-      if(hu('of',w,pid,p.id)<.035*ff*(p.o>=78?1.4:1)*((t.tl||{})[p.id]?2.6:1)){const h=hu('oa',w,pid,p.id),a=r1(p.v*(.85+.3*h)*(.9+.1*ff)),mx=r1(Math.max(a*1.03,p.v*(1.05+.35*hu('om',w,pid,p.id))*Math.sqrt(ff))),by=tlBuyer('o'+w+pid+p.id);
+      if(hu('of',w,pid,p.id)<.035*ff*(p.o>=78?1.4:1)*((t.tl||{})[p.id]?2.6:1)){const h=hu('oa',w,pid,p.id),rx=hu('rx',w,pid,p.id)<.05,a=rx?r1(p.v*(1.12+.12*h)):r1(Math.max(p.v*.73,p.v*(.74+.18*h)*(.95+.05*ff))),mx=rx?r1(a*1.06):r1(Math.max(a*1.05,p.v*(.85+.2*hu('om',w,pid,p.id))*Math.sqrt(ff))),by=tlBuyer('o'+w+pid+p.id);
         of=[{id:'o'+w+'_'+p.id,p:p.id,c:by.bot?by.bot.name:by.name,bot:by.bot?by.bot.id:null,a,mx,r:0,w,st:'open'},...of];n++;
         toast(`📩 ${by.bot?by.bot.name:by.name}, ${p.n} için ${m1(a)} M€ teklif etti`);snd('msg')}});
     /* FORMDAKİ İYİ OYUNCULAR: listede olmasa da daha güçlü kulüpler, değerinin üstünde teklif yapar */
@@ -2266,7 +2266,7 @@ function hotOff(){const t0=my();if(!t0||!hotNow())return;const B=TLW()/15,q=Math
  for(let k=Math.max((t.hq??q-1)+1,(V.hq0??q-1)+1,q-15);k<=q;k++){if(of.filter(o=>o.st=='open').length>=6)break;if(hu('hq',k,pid)>=.09)continue;
   const open=new Set(of.filter(o=>o.st=='open').map(o=>o.p)),c=(t.sq||[]).map(i=>P[i]).filter(p=>p&&!open.has(p.id));if(!c.length)break;
   const wt=p=>(p.o>=78?2.2:p.o>=70?1.4:1)*((t.tl||{})[p.id]?2.2:1)*formF(p);let tot=c.reduce((a,p)=>a+wt(p),0),x=hu('hp',k,pid)*tot,p=c[0];for(const y of c){x-=wt(y);if(x<=0){p=y;break}}
-  const ff=formF(p),h=hu('ha',k,pid,p.id),a=r1(p.v*(.88+.32*h)*(.9+.1*ff)),mx=r1(Math.max(a*1.03,p.v*(1.08+.35*hu('hm',k,pid,p.id))*Math.sqrt(ff))),by=tlBuyer('h'+k+pid+p.id);
+  const ff=formF(p),h=hu('ha',k,pid,p.id),rx=hu('rx',k,pid,p.id)<.05,a=rx?r1(p.v*(1.12+.12*h)):r1(Math.max(p.v*.73,p.v*(.76+.2*h)*(.95+.05*ff))),mx=rx?r1(a*1.06):r1(Math.max(a*1.05,p.v*(.88+.2*hu('hm',k,pid,p.id))*Math.sqrt(ff))),by=tlBuyer('h'+k+pid+p.id);
   of=[{id:'h'+k+'_'+p.id,p:p.id,c:by.bot?by.bot.name:by.name,bot:by.bot?by.bot.id:null,a,mx,r:0,w,st:'open',hot:1},...of];add++;
   if(k>=q-1){toast(`🔥 Transfer dönemi: ${by.bot?by.bot.name:by.name}, ${p.n} için ${m1(a)} M€ teklif etti`);snd('msg')}}
  V.hq0=q;if(!add)return;t={...t,hq:q,of:of.slice(0,14)};putT(pid,t);if(add&&V.s=='hub'&&(V.tab=='home'||V.tab=='pazar')&&V.tmo==null&&V.ngo==null)render()}
