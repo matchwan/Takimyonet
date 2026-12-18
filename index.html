@@ -3243,6 +3243,8 @@ function lvH2(){const x=LV.rep?LV.x:((R[LV.n]&&R[LV.n].m[LV.i])||LV.x);let m=LV.
   try{lxH2()}catch(e){console.error(e)}$('#lvh').style.display='none';if(LV.hid)lvBack()}
 function lvLoop(now){if(!LV.on)return;const dt=Math.min(.1,(now-(LV.l||now))/1000),D=LV.D;let m=LV.m;LV.l=now;
   const w=LV.rep?(LV.w+=dt*LV.sp):(Date.now()-LV.K)/1000;
+  /* son düdükten sonra skor her zaman kesinleşmiş kayıtla aynı olsun */
+  if(LV.fin&&!LV.rep&&!LV.fr&&R[LV.n]&&R[LV.n].m[LV.i]&&(R[LV.n].cf||!cqFor(LV.n,LV.i).length)){const x=R[LV.n].m[LV.i];if(LV.sc&&(LV.sc[0]!=x.hg||LV.sc[1]!=x.ag))LV.sc=[x.hg,x.ag]}
   if(LV.H2&&!LV.rep&&!LV.fr&&R[LV.n]&&R[LV.n].m[LV.i]&&lvXk()!=LV.xk){LV.xk=lvXk();LV.x=R[LV.n].m[LV.i];lvResim();m=LV.m}
   let h=0,wh=0;
   if(w<0){LV.big=['MAÇ BAŞLIYOR',String(Math.ceil(-w)),LV.TM[0].name+' - '+LV.TM[1].name];h=1;wh=0}
@@ -3332,7 +3334,9 @@ const lvXk=()=>{const r=R[LV.n],x=r&&r.m[LV.i];return x?x.hg+','+x.ag+','+(r.cf|
 function sgSplice(old,m,f0,f1,B,wh){if(!old||!old.length||wh<=0)return meSched(m,f0,f1,B);const P=mePos(old,wh),cur=P.s;if(!cur||cur.b>=f1-2)return meSched(m,f0,f1,B);
  const pre=old.filter(z=>z.r1<=cur.r1+1e-9),rest=Math.max(.5,B-cur.r1),tail=meSched(m,cur.b,f1,rest).map(z=>({...z,r0:z.r0+cur.r1,r1:z.r1+cur.r1}));return[...pre,...tail]}
 function lvResim(){if(!LV.on||LV.rep||(LV.fr&&!LV.cpc)||!LV.x)return;try{const x=LV.x,I1=lvIn(x,1),m=ME.create(I1,x.sd,true,cqFor(LV.n,LV.i));ME.runHalf(m,1);const D=LV.D,w=(Date.now()-LV.K)/1000,f1=m.F.length,sg0=w<D.h?sgSplice(LV.sg[0],m,0,f1,D.h,w):meSched(m,0,f1,D.h);
- if(LV.H2){const I2=lvIn(LV.x,2)||lvIn(LV.x,1);ME.runHalf(m,2,I2);const w2=w-D.h-D.ht;LV.sg[1]=w2>0&&w2<D.h?sgSplice(LV.sg[1],m,m.HS[1],m.F.length,D.h,w2):meSched(m,m.HS[1],m.F.length,D.h)}LV.sg[0]=sg0;LV.m=m;if(LV.sc){const cl=LV.fin?1e9:(LX.clk||0);LV.sc=[0,1].map(z=>m.ev.filter(e=>e.t=='g'&&e.s==z&&e.c<=cl).length)}}catch(e){console.error(e)}}
+ if(LV.H2){const I2=lvIn(LV.x,2)||lvIn(LV.x,1);ME.runHalf(m,2,I2);const w2=w-D.h-D.ht;LV.sg[1]=w2>0&&w2<D.h?sgSplice(LV.sg[1],m,m.HS[1],m.F.length,D.h,w2):meSched(m,m.HS[1],m.F.length,D.h)}LV.sg[0]=sg0;LV.m=m;
+ /* ekrandaki kare ile işlenen olaylar hizalı kalsın: yeni plana göre geride kalan olaylar atlanmasın, skor kareye göre yeniden sayılsın */
+ if(LV.fin){if(LV.sc)LV.sc=[0,1].map(z=>m.ev.filter(e=>e.t=='g'&&e.s==z).length)}else{try{let sg=null,wh=0;if(w<D.h){sg=LV.sg[0];wh=w}else if(LV.H2&&w>=D.h+D.ht){sg=LV.sg[1];wh=Math.min(D.h,w-D.h-D.ht)}if(sg&&sg.length){const cf=Math.floor(mePos(sg,wh).f);if(cf<LV.lk)LV.lk=cf}}catch(e){}if(LV.sc)LV.sc=[0,1].map(z=>m.log.filter(e=>e.t=='goal'&&e.s==z&&e.k-1<=LV.lk).length)}}catch(e){console.error(e)}}
 function lxCmd(o){if(!LV.on||LV.rep||LV.fin)return;const s=lxSide(),n=LV.n,i=LV.i,clk=(LX.clk||0);let c=Math.round(clk+25);try{const w=(Date.now()-LV.K)/1000,D=LV.D;let sg=null,wh=0;if(w<D.h){sg=LV.sg[0];wh=w}else if(LV.H2&&w>=D.h+D.ht){sg=LV.sg[1];wh=Math.min(D.h,w-D.h-D.ht)}if(sg&&sg.length){const P=mePos(sg,wh);if(P.s&&LV.m.FC[P.s.b]!=null)c=Math.max(c,Math.round(LV.m.FC[P.s.b])+3)}}catch(e){}const l=[...lxCQ(),{...o,c}],key=n+'_'+i;
  CQD={...CQD,[key]:{...(CQD[key]||{}),[s]:l}};W('/cmd/q'+n+'_'+i+'_'+s,{n,i,s,l});
  LX.sel=null;snd('ok');toast(o.k=='sub'?'🔁 Değişiklik bu pozisyon bitince, ilk duran topta yapılacak':'🧠 Taktik bu pozisyon bitince devreye girecek');lvResim();lxRender(1)}
@@ -3375,7 +3379,7 @@ function chemCard(t,xs){const c=chemOf(t,xs),col=c.v>=75?'var(--g)':c.v>=55?'#ff
 function capCard(){const t=my();if(!t||!L||L.status!='play')return'';const n=txRecent(t);if(n<6)return'';const cp=t.sp&&P[t.sp.cap]?P[t.sp.cap]:(xi(t)[0]||{}).p;const nm=cp&&cp.n?sn(cp.n):'Kaptan';
  return`<div class="card" style="border-color:#ff8a7a"><b>🗣️ Kaptan ${esc(nm)}</b><p class="small" style="margin:6px 0 0">“Hocam, son maçtan beri ${n} oyuncu gelip gitti. Soyunma odasında kimse kimseyi tanımıyor, takımın havası bozuldu. Biraz istikrar lazım, bu kadroya güvenelim.”</p><p class="mut small" style="margin:6px 0 0">Kadro uyumu ve oyuncu moralleri düşük. Bir sonraki lig maçından sonra toparlanır.</p></div>`}
 /* ===== SÜRÜM KONTROLÜ: herkes aynı sürümde olmalı (sonuçları lobi kurucusunun cihazı hesaplar) ===== */
-const APPV=20261218.94;
+const APPV=20261218.95;
 /* yeni sürüm yayınlandı mı? sayfanın kendisini önbelleksiz indirip sürüm numarasına bakar */
 function updReload(){const u=location.pathname+'?v='+Date.now()+location.hash;try{location.replace(u)}catch(e){location.reload()}}
 function updShow(v){if(document.getElementById('updb'))return;const d=document.createElement('div');d.id='updb';
