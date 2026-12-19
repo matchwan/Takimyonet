@@ -2307,40 +2307,50 @@ function tlSell(t,id,price,by,why){const p=P[id];try{txLog(`${by&&by.bot?by.bot.
   let bn=by.name;if(by.bot){const b=T[by.bot.id]||by.bot;bn=b.name;putT(b.id,{...b,sq:[...(b.sq||[]).filter(i=>i!=id),id],bud:Math.max(0,r1((b.bud||0)-price))})}
   nt.tn=tlLog(nt,`💰 ${p.n} ${bn} kulübüne ${m1(price)} M€ karşılığında satıldı (${why}).`);return nt}
 /* her yeni dönemde: listedeki oyuncuların satışı, gelen teklifler, süresi dolan teklifler */
+/* teklif geçerlilik süresi: gerçek oyunda 1 saat (test modunda 4 dk). Süresi geçen teklif "kaçırıldı" olur, görüldükten sonraki ilk lig maçının ardından silinir */
+const OFV=()=>L&&L.cfg&&L.cfg.mode=='test'?24e4:36e5,ofT=ot=>{const nw=Date.now();ot=Math.min(ot,nw);const ex=ot+OFV();return{t0:ot,ex,st:ex<=nw?'miss':'open'}},
+ finN=()=>Object.keys(R).filter(k=>fin(+k)).length,
+ ofClean=of=>{const nw=Date.now(),fn=finN();return of.map(o=>o.st=='open'&&o.ex&&nw>o.ex?{...o,st:'miss'}:o).filter(o=>!(o.st=='miss'&&o.sn!=null&&fn>o.sn))},
+ ofSort=of=>[...of.filter(o=>o.st=='open'),...of.filter(o=>o.st!='open')].slice(0,30);
+/* her saniye: süresi dolan teklifler kaçırıldı olur, sayaçlar güncellenir */
+function ofTick(){const t=my();if(!t||!t.of||!t.of.length)return;const nw=Date.now();document.querySelectorAll('.ofcd').forEach(e=>{const s=Math.max(0,Math.ceil((+e.dataset.ex-nw)/1000));e.textContent=(s>=3600?Math.floor(s/3600)+':':'')+String(Math.floor(s%3600/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');e.style.color=s<300?'#ff6b6b':''});
+ const of=ofClean(t.of);if(of.length!=t.of.length||of.some((o,i)=>o!==t.of[i])){const was=t.of.filter(o=>o.st=='open').length,now=of.filter(o=>o.st=='open').length;putT(pid,{...t,of:ofSort(of)});if(was>now&&V.s=='hub'&&V.tab=='pazar'&&V.ngo==null)render()}}
+/* teklifler ekranı açılınca kaçırılan teklifler "görüldü" işaretlenir */
+function ofSeen(){const t=my();if(!t||!(t.of||[]).some(o=>o.st=='miss'&&o.sn==null))return;const fn=finN();putT(pid,{...t,of:t.of.map(o=>o.st=='miss'&&o.sn==null?{...o,sn:fn}:o)})}
 function tlProc(w){let t=my();if(!t||!isClub()||w<0)return;let ch=0;
   const tl=t.tl||{};for(const sid of Object.keys(tl)){const id=+sid,l=tl[sid],p=P[id];{const by=Object.values(T).find(y=>y&&y.id!=pid&&!y.bot&&(y.sq||[]).includes(id)&&y.bx&&y.bx[id]&&y.bx[id].from==pid);if(by&&t.sq.includes(id)){const n2={...t.tl};delete n2[sid];t={...t,sq:t.sq.filter(i=>i!=id),lu:(t.lu||[]).map(i=>i==id?-1:i),bud:r1(t.bud+by.bx[id].pr),tl:n2,tn:tlLog(t,`💰 ${p?p.n:'Oyuncu'}, ${by.name} menajerine ${m1(by.bx[id].pr)} M€ karşılığında satıldı (satılık listesi).`)};ch=1;continue}}if(!p||!t.sq.includes(id)){const n2={...t.tl};delete n2[sid];t={...t,tl:n2};ch=1;continue}
     for(let k=Math.max(l.w+1,(t.tlw??-1)+1);k<=w;k++){if(t.sq.length<=11||gkLast(t,id))break;if(hu('s',pid,id,k)<saleCh(p,l.a)){t=tlSell(t,id,l.a,tlBuyer('s'+pid+id+k),'satılık listesi');ch=1;toast('💰 '+p.n+' satıldı: +'+m1(l.a)+' M€');snd('buy');break}}}
   if(t.tlw!==w){t={...t,tlw:w};ch=1}
-  let of=(t.of||[]).map(o=>o.st=='open'&&o.w<w-1?{...o,st:'exp'}:o);if(of.some((o,i)=>o!==(t.of||[])[i]))ch=1;
-  if(t.ow!==w){/* çevrimdışıyken kaçırılan dönemler (en çok son 6) de değerlendirilir; gelen teklifler şimdiden geçerli sayılır */V.ofc=0;const k0=t.ow!=null&&t.ow<w?Math.max(t.ow+1,w-6):w;
+  let of=ofClean((t.of||[]).map(o=>o.st=='open'&&!o.ex&&o.w<w-1?{...o,st:'exp'}:o));if(of.length!=(t.of||[]).length||of.some((o,i)=>o!==(t.of||[])[i]))ch=1;
+  if(t.ow!==w){/* oyunda olmasan da teklifler zamanında gelir: kaçırılan dönemler (en çok son 16) gerçek geliş saatleriyle eklenir; süresi geçmişse kaçırıldı sayılır */V.ofc=0;V.ofm=0;const k0=t.ow!=null&&t.ow<w?Math.max(t.ow+1,w-16):w;
    for(let k=k0;k<=w;k++){const open=new Set(of.filter(o=>o.st=='open').map(o=>o.p));let n=0;
     t.sq.map(i=>P[i]).filter(p=>p&&!open.has(p.id)).sort((a,b)=>hu('o',k,pid,a.id)-hu('o',k,pid,b.id)).forEach(p=>{if(n>=2)return;const ff=formF(p);
       if(hu('of',k,pid,p.id)<.035*ff*(p.o>=78?1.4:1)*((t.tl||{})[p.id]?2.6:1)){const h=hu('oa',k,pid,p.id),rx=hu('rx',k,pid,p.id)<.05,a=rx?r1(p.v*(1.12+.12*h)):r1(Math.max(p.v*.73,p.v*(.74+.18*h)*(.95+.05*ff))),mx=rx?r1(a*1.06):r1(Math.max(a*1.05,p.v*(.85+.2*hu('om',k,pid,p.id))*Math.sqrt(ff))),by=tlBuyer('o'+k+pid+p.id);
-        of=[{id:'o'+k+'_'+p.id,p:p.id,c:by.bot?by.bot.name:by.name,bot:by.bot?by.bot.id:null,a,mx,r:0,w,st:'open'},...of];n++;
-        if(k==w)toast(`📩 ${by.bot?by.bot.name:by.name}, ${p.n} için ${m1(a)} M€ teklif etti`);if(k==w)snd('msg');else V.ofc=(V.ofc||0)+1}});
+        of=[{id:'o'+k+'_'+p.id,p:p.id,c:by.bot?by.bot.name:by.name,bot:by.bot?by.bot.id:null,a,mx,r:0,w,...ofT(k>=w?Date.now():L.t0+k*TLW()+Math.floor(hu('ot',k,pid,p.id)*TLW()))},...of];n++;
+        if(k==w)toast(`📩 ${by.bot?by.bot.name:by.name}, ${p.n} için ${m1(a)} M€ teklif etti`);if(k==w)snd('msg');else{V.ofc=(V.ofc||0)+1;if(of[0]&&of[0].st=='miss')V.ofm++}}});
     /* FORMDAKİ İYİ OYUNCULAR: listede olmasa da daha güçlü kulüpler, değerinin üstünde teklif yapar */
     const sqP=t.sq.map(i=>P[i]).filter(Boolean),avg=sqP.map(p=>p.o).sort((a,b)=>b-a).slice(0,15).reduce((a,b,_,r)=>a+b/r.length,0),open2=new Set(of.filter(o=>o.st=='open').map(o=>o.p));let n2=0;
     sqP.filter(p=>!open2.has(p.id)&&(p.o>=70||p.o>=avg)).map(p=>({p,rt:recentRt(p.id)})).filter(x=>x.rt!=null&&x.rt>=7.1).sort((a,b)=>b.rt-a.rt).forEach(({p,rt})=>{if(n2>=2)return;
       if(hu('fo',k,pid,p.id)>=Math.min(.55,.12+(rt-7.1)*.35+(p.o>=78?.08:0)))return;const by=bigBuyer('f'+k+pid+p.id,avg);if(!by)return;const h=hu('fa',k,pid,p.id),ff=formF(p),
       a=r1(p.v*(1.08+.22*h)*Math.min(1.15,ff)),mx=r1(Math.max(a*1.08,a*(1.1+.2*hu('fm',k,pid,p.id))));
-      of=[{id:'f'+k+'_'+p.id,p:p.id,c:by.name,bot:null,big:1,a,mx,r:0,w,st:'open'},...of];n2++;
-      if(k==w)toast(`⭐ Formu dikkat çekti! ${by.name}, ${p.n} için ${m1(a)} M€ teklif etti`);if(k==w)snd('msg');else V.ofc=(V.ofc||0)+1});
+      of=[{id:'f'+k+'_'+p.id,p:p.id,c:by.name,bot:null,big:1,a,mx,r:0,w,...ofT(k>=w?Date.now():L.t0+k*TLW()+Math.floor(hu('ot',k,pid,p.id)*TLW()))},...of];n2++;
+      if(k==w)toast(`⭐ Formu dikkat çekti! ${by.name}, ${p.n} için ${m1(a)} M€ teklif etti`);if(k==w)snd('msg');else{V.ofc=(V.ofc||0)+1;if(of[0]&&of[0].st=='miss')V.ofm++}});
 }
-   if(V.ofc){toast(`📩 Sen yokken oyuncuların için ${V.ofc} transfer teklifi geldi`);snd('msg');V.ofc=0}
+   if(V.ofc){const ac=V.ofc-V.ofm;toast(`📩 Sen yokken ${V.ofc} transfer teklifi geldi`+(ac?` · ${ac} tanesi hâlâ geçerli`:'')+(V.ofm?` · ${V.ofm} tanesinin süresi doldu`:''));snd('msg');V.ofc=0;V.ofm=0}
     t={...t,ow:w};ch=1}
-  if(ch){t={...t,of:of.slice(0,14)};putT(pid,t)}}
+  if(ch){t={...t,of:ofSort(of)};putT(pid,t)}}
 /* TRANSFER DÖNEMLERİ: sezon ortası (devre arası çevresi) ve sezon sonu; bu dönemlerde ek teklifler belli bir döngü olmadan rastgele anlarda gelir */
 function hotNow(){if(!L||L.status!='play'||!L.fx)return false;const sl=slots(),N=L.sl||L.fx.length,now=Date.now(),ni=sl.findIndex(t=>t>now);if(ni<0)return true;if(ni==0)return false;const pos=ni%N;
  return (pos>=N/2-1&&pos<=N/2+1)||pos>=N-2||pos==0}
 function hotOff(){const t0=my();if(!t0||!hotNow())return;const B=TLW()/15,q=Math.floor(Date.now()/B),w=curW();if(t0.hq===q||V.hq===q)return;V.hq=q;let t=t0,of=(t.of||[]).slice(),add=0;
- for(let k=Math.max((t.hq??q-1)+1,(V.hq0??q-1)+1,q-15);k<=q;k++){if(of.filter(o=>o.st=='open').length>=6)break;if(hu('hq',k,pid)>=.09)continue;
+ for(let k=Math.max((t.hq??q-1)+1,(V.hq0??q-1)+1,q-240);k<=q;k++){if(of.filter(o=>o.st=='open').length>=6)break;if(hu('hq',k,pid)>=.09)continue;
   const open=new Set(of.filter(o=>o.st=='open').map(o=>o.p)),c=(t.sq||[]).map(i=>P[i]).filter(p=>p&&!open.has(p.id));if(!c.length)break;
   const wt=p=>(p.o>=78?2.2:p.o>=70?1.4:1)*((t.tl||{})[p.id]?2.2:1)*formF(p);let tot=c.reduce((a,p)=>a+wt(p),0),x=hu('hp',k,pid)*tot,p=c[0];for(const y of c){x-=wt(y);if(x<=0){p=y;break}}
   const ff=formF(p),h=hu('ha',k,pid,p.id),rx=hu('rx',k,pid,p.id)<.05,a=rx?r1(p.v*(1.12+.12*h)):r1(Math.max(p.v*.73,p.v*(.76+.2*h)*(.95+.05*ff))),mx=rx?r1(a*1.06):r1(Math.max(a*1.05,p.v*(.88+.2*hu('hm',k,pid,p.id))*Math.sqrt(ff))),by=tlBuyer('h'+k+pid+p.id);
-  of=[{id:'h'+k+'_'+p.id,p:p.id,c:by.bot?by.bot.name:by.name,bot:by.bot?by.bot.id:null,a,mx,r:0,w,st:'open',hot:1},...of];add++;
+  of=[{id:'h'+k+'_'+p.id,p:p.id,c:by.bot?by.bot.name:by.name,bot:by.bot?by.bot.id:null,a,mx,r:0,w,...ofT(k*B+Math.floor(hu('ht',k,pid)*B)),hot:1},...of];add++;
   if(k>=q-1){toast(`🔥 Transfer dönemi: ${by.bot?by.bot.name:by.name}, ${p.n} için ${m1(a)} M€ teklif etti`);snd('msg')}}
- V.hq0=q;if(!add)return;t={...t,hq:q,of:of.slice(0,14)};putT(pid,t);if(add&&V.s=='hub'&&(V.tab=='home'||V.tab=='pazar')&&V.tmo==null&&V.ngo==null)render()}
-function tlTick(){if(!isClub())return;const w=curW();if(w<0)return;try{hotOff()}catch(e){console.error(e)}const e=$('#tlcd');if(e){const s=Math.max(0,Math.ceil((L.t0+(w+1)*TLW()-Date.now())/1000));e.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+ V.hq0=q;if(!add)return;t={...t,hq:q,of:ofSort(of)};putT(pid,t);if(add&&V.s=='hub'&&(V.tab=='home'||V.tab=='pazar')&&V.tmo==null&&V.ngo==null)render()}
+function tlTick(){if(!isClub())return;const w=curW();if(w<0)return;try{hotOff()}catch(e){console.error(e)}try{ofTick()}catch(e){console.error(e)}const e=$('#tlcd');if(e){const s=Math.max(0,Math.ceil((L.t0+(w+1)*TLW()-Date.now())/1000));e.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
   if(V.tlw===w)return;const first=V.tlw==null;V.tlw=w;tlProc(w);if(V.ngo!=null)ngDraw(1);if(!first&&V.s=='hub'&&V.tab=='pazar'){render();toast('🔄 Satılık listesi yenilendi')}}
 setInterval(tlTick,1000);
 /* listeden satın al */
@@ -2469,13 +2479,13 @@ function tlOfr(oid,act,x){const t=my(),of=t.of||[],o=of.find(z=>z.id==oid);if(!o
     no.r=o.r+1;if(x>o.mx*1.6||no.r>=3){no.st='gone';msg=`🚪 ${o.c} ${p.n} için görüşmeleri kesti.`;toast(msg)}
     else{const na=r1(o.a+(o.mx-o.a)*(.45+.3*hu('n',oid,no.r)));no.a=na>=o.mx-.1?o.mx:na;no.lc=x;toast(`📩 ${o.c} teklifini ${m1(no.a)} M€'ya yükseltti`)}}
   putT(pid,{...t,of:of.map(z=>z.id==oid?no:z),tn:msg?tlLog(t,msg):t.tn});snd('click');render()}
-function tlOfCard(o){const p=P[o.p];if(!p)return'';const st={acc:'✅ Satıldı',rej:'❌ Reddedildi',gone:'🚪 Görüşmeler kesildi',exp:'⌛ Süresi doldu'}[o.st];
-  return`<div class="card" style="${o.st=='open'?'border-color:rgba(255,200,61,.45)':'opacity:.62'}"><div class="row"><div class="avw" style="flex:none">${av(p,0)}</div><div class="grow">${o.big?'<small style="color:#ffd166;font-weight:800">⭐ Formu dikkat çekti · büyük kulüp</small><br>':''}<b>${esc(o.c)}</b> → <b>${esc(p.n)}</b><div class="mut small">${pl2(p)} · Değer ${m1(p.v)} M€${o.a>p.v?` · <b style="color:var(--g)">+%${Math.round((o.a/p.v-1)*100)} değerin üstünde</b>`:''}${o.lc?` · Senin son teklifin ${m1(o.lc)} M€`:''}</div></div><div style="text-align:right"><div class="prc" style="font:800 17px 'Bricolage Grotesque';color:var(--s)">${m1(o.a)} M€</div><small class="mut">${o.st=='open'?'Pazarlık '+(o.r+1)+'/3':st}</small></div></div>
+function tlOfCard(o){const p=P[o.p];if(!p)return'';const st={acc:'✅ Satıldı',rej:'❌ Reddedildi',gone:'🚪 Görüşmeler kesildi',exp:'⌛ Süresi doldu',miss:'⌛ Kaçırıldı'}[o.st];
+  return`<div class="card" style="${o.st=='open'?'border-color:rgba(255,200,61,.45)':o.st=='miss'?'opacity:.4;filter:grayscale(.6)':'opacity:.62'}"><div class="row"><div class="avw" style="flex:none">${av(p,0)}</div><div class="grow">${o.big?'<small style="color:#ffd166;font-weight:800">⭐ Formu dikkat çekti · büyük kulüp</small><br>':''}<b>${esc(o.c)}</b> → <b>${esc(p.n)}</b><div class="mut small">${pl2(p)} · Değer ${m1(p.v)} M€${o.a>p.v?` · <b style="color:var(--g)">+%${Math.round((o.a/p.v-1)*100)} değerin üstünde</b>`:''}${o.lc?` · Senin son teklifin ${m1(o.lc)} M€`:''}</div></div><div style="text-align:right"><div class="prc" style="font:800 17px 'Bricolage Grotesque';color:var(--s)">${m1(o.a)} M€</div><small class="mut">${o.st=='open'?'Pazarlık '+(o.r+1)+'/3':st}</small>${o.st=='open'&&o.ex?`<div class="small" style="margin-top:2px">⏳ <b class="ofcd" data-ex="${o.ex}">--:--</b></div>`:''}${o.st=='miss'&&o.ex?`<div class="mut small">${new Date(o.ex).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})} sona erdi</div>`:''}</div></div>
   ${o.st=='open'?`<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><button class="btn sm" style="margin:0" onclick="tlOfr('${o.id}','acc')">✅ Kabul</button><button class="btn ghost sm" style="margin:0" onclick="tlOfr('${o.id}','rej')">Reddet</button>${[10,20,35].map(k=>`<button class="btn ghost sm" style="margin:0" onclick="tlOfr('${o.id}','ctr',${r1(o.a*(1+k/100))})">+%${k} · ${m1(r1(o.a*(1+k/100)))}</button>`).join('')}</div>
   <div class="row" style="gap:6px;margin-top:6px"><input id="ct_${o.id}" type="number" step="0.5" min="0" placeholder="Karşı teklif (M€)" style="flex:1"><button class="btn sm" style="margin:0" onclick="tlOfr('${o.id}','ctr',$('#ct_${o.id}').value)">Karşı teklif</button></div>`:''}</div>`}
 H.pazarC=()=>{const t=my(),seg=V.sub||'mk',w=curW(),lst=tlList(Math.max(0,w)),SO={o:(a,b)=>b.o-a.o,lo:(a,b)=>a.pr-b.pr,hi:(a,b)=>b.pr-a.pr,dn:(a,b)=>(a.pr/a.b)-(b.pr/b.b)},nOf=(t.of||[]).filter(o=>o.st=='open').length;
   const tabs=`<div class="seg" style="margin-top:10px">${[['mk','📋 Satılık listesi'],['sq','👥 Kadrom'],['of','📩 Teklifler'+(nOf?' ('+nOf+')':'')],['sc','🔭 Gözlemci']].map(x=>`<button class="chip ${seg==x[0]?'on':''}" onclick="V.sub='${x[0]}';render()">${x[1]}</button>`).join('')}</div>`;
-  if(seg=='of'){const of=t.of||[];return tabs+`${hotNow()?'<div class="ngm ok" style="margin-top:8px">🔥 <b>Transfer dönemi açık!</b> Sezon ortası ve sezon sonunda kulüpler daha hareketli: teklifler her an, rastgele gelebilir.</div>':''}<p class="mut small" style="margin:8px 2px">Liste her yenilendiğinde başka kulüpler oyuncularına teklif yapabilir. Sezon ortası ve sezon sonu transfer dönemlerinde ek teklifler rastgele anlarda gelir. Karşı teklifle en fazla 3 tur pazarlık yapılır; teklifler bir sonraki yenilemeden sonra düşer.</p>${of.length?of.map(tlOfCard).join(''):'<div class="card"><p class="mut">Henüz teklif yok. Formda olan ve iyi oynayan oyuncular daha çok teklif alır.</p></div>'}
+  if(seg=='of'){const of=t.of||[];setTimeout(()=>{ofSeen();ofTick()},50);return tabs+`${hotNow()?'<div class="ngm ok" style="margin-top:8px">🔥 <b>Transfer dönemi açık!</b> Sezon ortası ve sezon sonunda kulüpler daha hareketli: teklifler her an, rastgele gelebilir.</div>':''}<p class="mut small" style="margin:8px 2px">Kulüpler oyuncularına sen oyunda olmasan da teklif yapar. Her teklifin yanında geçerlilik sayacı vardır (${OFV()>=36e5?'1 saat':Math.round(OFV()/6e4)+' dk'}); süre bitince teklif iptal olur ve soluk görünür. Kaçırılan teklifler, gördükten sonraki ilk lig maçının ardından silinir. Karşı teklifle en fazla 3 tur pazarlık yapılır.</p>${of.length?ofSort(of).map(tlOfCard).join(''):'<div class="card"><p class="mut">Henüz teklif yok. Formda olan ve iyi oynayan oyuncular daha çok teklif alır.</p></div>'}
     ${(t.tn||[]).length?`<h3>Son işlemler</h3><div class="card">${t.tn.map(x=>`<div class="small" style="padding:4px 0;border-bottom:1px solid var(--bd)">${esc(x.txt)}</div>`).join('')}</div>`:''}`}
   if(seg=='sq')return tabs+asCard()+ctCard(t)+sqTable(t);
   if(seg=='sc')return tabs+scPage();
@@ -3421,7 +3431,7 @@ function chemCard(t,xs){const c=chemOf(t,xs),col=c.v>=75?'var(--g)':c.v>=55?'#ff
 function capCard(){const t=my();if(!t||!L||L.status!='play')return'';const n=txRecent(t);if(n<6)return'';const cp=t.sp&&P[t.sp.cap]?P[t.sp.cap]:(xi(t)[0]||{}).p;const nm=cp&&cp.n?sn(cp.n):'Kaptan';
  return`<div class="card" style="border-color:#ff8a7a"><b>🗣️ Kaptan ${esc(nm)}</b><p class="small" style="margin:6px 0 0">“Hocam, son maçtan beri ${n} oyuncu gelip gitti. Soyunma odasında kimse kimseyi tanımıyor, takımın havası bozuldu. Biraz istikrar lazım, bu kadroya güvenelim.”</p><p class="mut small" style="margin:6px 0 0">Kadro uyumu ve oyuncu moralleri düşük. Bir sonraki lig maçından sonra toparlanır.</p></div>`}
 /* ===== SÜRÜM KONTROLÜ: herkes aynı sürümde olmalı (sonuçları lobi kurucusunun cihazı hesaplar) ===== */
-const APPV=20261218.99;
+const APPV=20261219.01;
 /* yeni sürüm yayınlandı mı? sayfanın kendisini önbelleksiz indirip sürüm numarasına bakar */
 function updReload(){const u=location.pathname+'?v='+Date.now()+location.hash;try{location.replace(u)}catch(e){location.reload()}}
 function updShow(v){if(document.getElementById('updb'))return;const d=document.createElement('div');d.id='updb';
