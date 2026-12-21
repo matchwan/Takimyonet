@@ -1907,14 +1907,14 @@ function bondMap(){const ks=Object.keys(R).filter(n=>fin(+n)),cks=L&&L.pf?Object
 const bondC=(a,b)=>bondMap().cnt[bKey(a,b)]||0;
 /* bu maç arasında (son lig maçından bu yana) yapılan alım/satım sayısı */
 function txRecent(t,raw){if(!t||!L)return 0;let cut=-Infinity;try{if(L.fx&&L.fx.length){const sl=slots(),now=Date.now(),ni=sl.findIndex(x=>x>now);cut=ni>0?sl[ni-1]:ni<0?sl[sl.length-1]:-Infinity}}catch(e){}if(cut==-Infinity)cut=Date.now()-(L.cfg&&L.cfg.mode=='test'?3*6e4:3*IV());const l=(t.tn||[]).filter(e=>e&&e.ts>=cut&&/^(💰|🛒)/.test(e.txt||''));return raw?l.length:l.reduce((a,e)=>a+(hotAt(e.ts)?.5:1),0)}
-/* uyum doygunluğu: bir ikili bu kadar maçta tam bağ sayılır (eskiden 12) */
-const CHSAT=8;
+/* uyum doygunluğu: bir ikili bu kadar maçta tam bağ sayılır (eskiden 12, sonra 8) */
+const CHSAT=8,CHGAIN=1.25;/* CHGAIN: uyum, tam bağın %80'inde dolar */
 function chemOf(t,xs){xs=xs||xi(t);const pl=xs.filter(e=>e.p&&e.p.id>=0),ff=t.tac&&t.tac.f;let sum=0,np=0;const pairs=[];
  for(let i=0;i<pl.length;i++)for(let j=i+1;j<pl.length;j++)if(bNb(ff,pl[i].i,pl[j].i)){const c=bondC(pl[i].p.id,pl[j].p.id);sum+=Math.min(1,c/CHSAT);np++;if(c>=3)pairs.push([pl[i].p,pl[j].p,c])}
  /* yeni transfer (ilk aqN() maç) uyumu tam etkiler; takımla antrenman yapmış oyuncu az etkiler */
  const isNew=e=>aqLeft(t,e.p.id)>0,own=pl.map(e=>{const b=pl.filter(z=>z!==e).map(z=>Math.min(1,bondC(e.p.id,z.p.id)/CHSAT)).sort((a,b)=>b-a).slice(0,4);return b.length?b.reduce((a,v)=>a+v,0)/b.length:0}),avg=own.reduce((a,v)=>a+v,0)/(own.length||1);
  const bond=pl.reduce((a,e,i)=>a+(isNew(e)?own[i]:Math.max(own[i],.85*avg)),0)/(pl.length||1),lm=bondMap().last[t.id],cont=lm?pl.reduce((a,e)=>a+(lm.ids.includes(e.p.id)?1:isNew(e)?0:.85),0)/11:0,tx=txRecent(t),ex=Math.max(0,tx-3),pen=ex?Math.min(30,2+(ex-1)*6):0;
- const v=Math.max(0,Math.min(100,Math.round(30+70*(.6*bond+.4*cont)-pen)));pairs.sort((a,b)=>b[2]-a[2]);return{v,bond,cont,tx,ex,pen,pairs}}
+ const v=Math.max(0,Math.min(100,Math.round(30+70*Math.min(1,CHGAIN*(.6*bond+.4*cont))-pen)));pairs.sort((a,b)=>b[2]-a[2]);return{v,bond,cont,tx,ex,pen,pairs}}
 const chemM=v=>.97+.06*(v/100);
 function mkIn(t){const xs=xi(t),c=t.tac||{},sp=t.sp||{},pi=t.pi||{},ids=new Set(xs.map(e=>e.p.id)),onP=id=>ids.has(id)?id:-1;let CH=null;try{CH=chemOf(t,xs)}catch(er){CH=null}const cm=CH?chemM(CH.v):1,bdOf=e=>{if(e.p.id<0)return null;const o={};xs.forEach(z=>{if(z!==e&&z.p.id>=0&&bNb(c.f,e.i,z.i)){const l=bLv(bondC(e.p.id,z.p.id));if(l)o[z.p.id]=l}});return Object.keys(o).length?o:null};
  const bn=(t.sq||[]).map(i=>P[i]).filter(p=>p&&!ids.has(p.id)&&!(unav(p))).sort((a,b)=>b.o-a.o).slice(0,9).map(p=>({id:p.id,n:p.n,g:p.pos,tr:p.tr,...(p.dx&&Object.keys(p.dx).length?{dx:p.dx}:{}),ps:p.ps||[p.pos],a:p.a.map(v=>Math.round(v*morM(p))),sk:p.sk||[],rk:'',rn:'',rm:{m:[1,1,1],sh:1,as:1,fo:1,cv:1,ij:1,gm:1,dy:0},age:p.age||27}));
