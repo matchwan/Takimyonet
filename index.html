@@ -1907,10 +1907,12 @@ function bondMap(){const ks=Object.keys(R).filter(n=>fin(+n)),cks=L&&L.pf?Object
 const bondC=(a,b)=>bondMap().cnt[bKey(a,b)]||0;
 /* bu maç arasında (son lig maçından bu yana) yapılan alım/satım sayısı */
 function txRecent(t,raw){if(!t||!L)return 0;let cut=-Infinity;try{if(L.fx&&L.fx.length){const sl=slots(),now=Date.now(),ni=sl.findIndex(x=>x>now);cut=ni>0?sl[ni-1]:ni<0?sl[sl.length-1]:-Infinity}}catch(e){}if(cut==-Infinity)cut=Date.now()-(L.cfg&&L.cfg.mode=='test'?3*6e4:3*IV());const l=(t.tn||[]).filter(e=>e&&e.ts>=cut&&/^(💰|🛒)/.test(e.txt||''));return raw?l.length:l.reduce((a,e)=>a+(hotAt(e.ts)?.5:1),0)}
+/* uyum doygunluğu: bir ikili bu kadar maçta tam bağ sayılır (eskiden 12) */
+const CHSAT=8;
 function chemOf(t,xs){xs=xs||xi(t);const pl=xs.filter(e=>e.p&&e.p.id>=0),ff=t.tac&&t.tac.f;let sum=0,np=0;const pairs=[];
- for(let i=0;i<pl.length;i++)for(let j=i+1;j<pl.length;j++)if(bNb(ff,pl[i].i,pl[j].i)){const c=bondC(pl[i].p.id,pl[j].p.id);sum+=Math.min(1,c/12);np++;if(c>=3)pairs.push([pl[i].p,pl[j].p,c])}
+ for(let i=0;i<pl.length;i++)for(let j=i+1;j<pl.length;j++)if(bNb(ff,pl[i].i,pl[j].i)){const c=bondC(pl[i].p.id,pl[j].p.id);sum+=Math.min(1,c/CHSAT);np++;if(c>=3)pairs.push([pl[i].p,pl[j].p,c])}
  /* yeni transfer (ilk aqN() maç) uyumu tam etkiler; takımla antrenman yapmış oyuncu az etkiler */
- const isNew=e=>aqLeft(t,e.p.id)>0,own=pl.map(e=>{const b=pl.filter(z=>z!==e).map(z=>Math.min(1,bondC(e.p.id,z.p.id)/12)).sort((a,b)=>b-a).slice(0,4);return b.length?b.reduce((a,v)=>a+v,0)/b.length:0}),avg=own.reduce((a,v)=>a+v,0)/(own.length||1);
+ const isNew=e=>aqLeft(t,e.p.id)>0,own=pl.map(e=>{const b=pl.filter(z=>z!==e).map(z=>Math.min(1,bondC(e.p.id,z.p.id)/CHSAT)).sort((a,b)=>b-a).slice(0,4);return b.length?b.reduce((a,v)=>a+v,0)/b.length:0}),avg=own.reduce((a,v)=>a+v,0)/(own.length||1);
  const bond=pl.reduce((a,e,i)=>a+(isNew(e)?own[i]:Math.max(own[i],.85*avg)),0)/(pl.length||1),lm=bondMap().last[t.id],cont=lm?pl.reduce((a,e)=>a+(lm.ids.includes(e.p.id)?1:isNew(e)?0:.85),0)/11:0,tx=txRecent(t),ex=Math.max(0,tx-3),pen=ex?Math.min(30,2+(ex-1)*6):0;
  const v=Math.max(0,Math.min(100,Math.round(30+70*(.6*bond+.4*cont)-pen)));pairs.sort((a,b)=>b[2]-a[2]);return{v,bond,cont,tx,ex,pen,pairs}}
 const chemM=v=>.97+.06*(v/100);
@@ -3594,8 +3596,9 @@ function chemCard(t,xs){const c=chemOf(t,xs),col=c.v>=75?'var(--g)':c.v>=55?'#ff
 function capCard(){const t=my();if(!t||!L||L.status!='play')return'';const n=txRecent(t);if(n<6)return'';const cp=t.sp&&P[t.sp.cap]?P[t.sp.cap]:(xi(t)[0]||{}).p;const nm=cp&&cp.n?sn(cp.n):'Kaptan';
  return`<div class="card" style="border-color:#ff8a7a"><b>🗣️ Kaptan ${esc(nm)}</b><p class="small" style="margin:6px 0 0">“Hocam, son maçtan beri ${n} oyuncu gelip gitti. Soyunma odasında kimse kimseyi tanımıyor, takımın havası bozuldu. Biraz istikrar lazım, bu kadroya güvenelim.”</p><p class="mut small" style="margin:6px 0 0">Kadro uyumu ve oyuncu moralleri düşük. Bir sonraki lig maçından sonra toparlanır.</p></div>`}
 /* ===== SÜRÜM KONTROLÜ: herkes aynı sürümde olmalı (sonuçları lobi kurucusunun cihazı hesaplar) ===== */
-const APPV=20261221.01;
+const APPV=20261221.02;
 const UPDN=[
+ {v:20261221.02,d:'21 Aralık',n:['Kadro uyumu artık daha çabuk yükseliyor: birlikte oynayan oyuncular çok daha kısa sürede tam uyuma ulaşıyor']},
  {v:20261221.01,d:'21 Aralık',n:['Yorgunluk artık oyuncunun Dayanıklılık, Güç, Denge ve FİZ özelliklerine bağlı: dayanıklı oyuncu geç ve az yorulur, zayıf yapılı oyuncu çabuk yorulur','Yorgun oyuncunun maçtaki performansı düşüyor (HIZ ve FİZ en çok)','Satılık listesi her lig maçı bitince yenileniyor; sezon ortası ve sezon sonu transfer dönemlerinde eskisi gibi 15 dakikada bir']},
  {v:20261219.06,d:'19 Aralık',n:['Ana menüye dönüş düğmesi daha anlaşılır hâle getirildi']},
  {v:20261219.05,d:'19 Aralık',n:['Oyun telefonun ana ekranına uygulama gibi eklenebiliyor']},
