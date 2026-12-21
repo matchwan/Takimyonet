@@ -1423,6 +1423,7 @@ function decide(m,i,mode){
   const x=m.px[i],y=m.py[i],a=ar(m,s,x),gx=d>0?W:0;
   const [nd,pr]=press(m,s,x,y);
   const ra=1.3-.18*((TC.m??1)-1)-.1*((TC.t??1)-1);
+  const sB=TC.bs|0,sF=TC.fz|0;/* oyun stili: sB oyun kurma şekli, sF üçüncü bölge (0 = etki yok) */
   const Vs=Vz(m,s,x,y),loss=(.22+.62*(1-Vs))*(a<32?1.35:1);
   let bu=-9,act=null;
   const opt=(u,f)=>{if(u>bu){bu=u;act=f}};
@@ -1435,6 +1436,7 @@ function decide(m,i,mode){
       for(let k=1;k<11;k++){const j=o*11+k;if(!m.on[j])continue;const u=((m.px[j]-x)*lx+(m.py[j]-y)*ly)/L2;if(u<0||u>1)continue;
         if(dst(m.px[j],m.py[j],x+u*lx,y+u*ly)<1.1)blk++}
       let us=xg*1.25*p.rSh*p.iSh*(p.sk.has('lng')&&D>17?1.7:1)*(D>17?1+(p.d.lon-12)*.033:1)*(1+(p.d.dec-9.5)*.0125)*(1+.2*((TC.m??1)-1))*(1-.22*mn(2,blk))*(m.v2?MV2.sh[p.typ]/(1+MV2.dm*(PS(m,i).sh||0)):(p.typ>=5?1.1:1))*(1+.6*pr*(D<16?1:0));
+      if(sF==3)us*=1.25;else if(sF==2)us*=.92;
       if(xg<.06&&!(p.sk.has('lng')&&D<30&&xg>.03))us=0;
       if(us>0)opt(us-.2+(r()-.5)*.05,()=>doShot(m,i,xg));
     }
@@ -1443,7 +1445,7 @@ function decide(m,i,mode){
   if(!mode&&p.typ!=0){const D=dst(x,y,gx,34);
     if(D>=17&&D<32&&ab(y-34)<19&&r()<.13*(p.ls||1)){const xg=xgAt(m,s,x,y),lx=gx-x,ly=34-y,L2=lx*lx+ly*ly;let blk=0;
       for(let k=1;k<11;k++){const j=o*11+k;if(!m.on[j])continue;const u=((m.px[j]-x)*lx+(m.py[j]-y)*ly)/L2;if(u<0||u>1)continue;if(dst(m.px[j],m.py[j],x+u*lx,y+u*ly)<1.3)blk++}
-      if(blk<=1){const ul=(.04+xg*1.5+(p.sho-65)*.0024+(p.sk.has('lng')?.08:0)+(pr<.35?.02:0))*p.rSh*p.iSh*(p.typ>=3?1:.35)-.085-.04*blk+(r()-.5)*.08;opt(ul,()=>doShot(m,i,xg))}}}
+      if(blk<=1){const ul=(.04+xg*1.5+(p.sho-65)*.0024+(p.sk.has('lng')?.08:0)+(pr<.35?.02:0))*p.rSh*p.iSh*(p.typ>=3?1:.35)-.085-.04*blk+(r()-.5)*.08;opt(ul+(sF==3?.03:sF==2?-.02:0),()=>doShot(m,i,xg))}}}
   /* paslar */
   for(let k=0;k<11;k++){
     const j=s*11+k;if(j==i||!m.on[j])continue;
@@ -1476,6 +1478,14 @@ function decide(m,i,mode){
     if(air&&D>28&&ab(qy-y)>24&&open>.55)g+=.06;
     /* pas talimatı: kısa (uzun ve havadan pas az) / riskli uzun (ileriye uzun pas çok) */
     if(p.iPs==0&&(D>22||air))g-=.12;else if(p.iPs==2&&D>24&&aq-a>10)g+=.08;
+    /* oyun stili: oyun kurma (kendi yarı sahası) ve üçüncü bölge pas tercihleri */
+    if(sB&&a<52){const wy=ab(qy-34);
+      if(sB==1){if(D<22&&!air)g+=.04;else if(D>26||air)g-=.06}
+      else if(sB==2){if(aq-a>12&&D>24)g+=.09;else if(D<16)g-=.03}
+      else if(sB==3){if(wy>17)g+=.05}
+      else if(sB==4){if(wy<12)g+=.04;else if(wy>18)g-=.03}
+      else if(sB==5){if(run)g+=.08}}
+    if(sF&&a>68){if(sF==2){if(!air&&aq>a&&aq>80&&ab(qy-34)<20)g+=.05}else if(sF==3)g-=.02}
     const u=Ps*g-(1-Ps)*loss*ra*1.35*(p.iPs==2?.85:p.iPs==0?1.1:1)+(r()-.5)*.1*(1.6-p.pas/100);
     const thr=mode=='th'||(p.typ==0&&!mode&&D<32&&m.thk[i]<=0&&m.gkH);
     opt(u,()=>{m.cut=cut;kick(m,i,qx,qy,thr?1:air,thr?'th':'pas',j)});
@@ -1492,7 +1502,7 @@ function decide(m,i,mode){
     if(a>99)u2=nrm(-d*.3,34-y);
     const free=cl((ahead-2)/9,0,1),nx=x+u2[0]*6,ny=y+u2[1]*6;
     const Pc=cl(.95-pr*.5+(p.dri-60)*.004-(1-free)*.32+(p.sk.has('dri')?.06:0)+((.5*p.d.drb+.3*p.d.agi+.2*p.d.bal)-13.5)*.008,.12,.97);
-    let uc=Pc*((Vz(m,s,nx,ny)-Vs)*2.4+(p.typ>=5?.015:0))-(1-Pc)*loss*ra*.8+(r()-.5)*.06;if(a>68&&uc>0)uc*=.8;if(uc>0)uc*=p.iDr;else uc/=p.iDr;
+    let uc=Pc*((Vz(m,s,nx,ny)-Vs)*2.4+(p.typ>=5?.015:0))-(1-Pc)*loss*ra*.8+(r()-.5)*.06;if(a>68&&uc>0)uc*=.8;if(uc>0)uc*=p.iDr;else uc/=p.iDr;if(sF==4&&a>66){if(uc>0)uc*=1.25;else uc/=1.25}
     opt(uc,()=>{m.carry[0]=u2[0];m.carry[1]=u2[1];m.carry[2]=free>.5?1:.72;m.thk[i]=.45+r()*.45;
       if(free>.7&&a>45&&r()<.25)evlog(m,'car',s,i)});
     /* orta */
@@ -1502,7 +1512,7 @@ function decide(m,i,mode){
         if(aj<85||ab(m.py[j]-34)>13)continue;const q=m.PL[j];
         const sc=(airP(q)+(q.sk.has('hdr')?25:0))/100+r()*.4-press(m,s,m.px[j],m.py[j])[1]*.3+(m.v2?MV2.cr[q.typ]:0);if(sc>ts){ts=sc;tg=j}}
       const wd=p.typ==2?.07:(p.typ==4||p.typ==5)&&ab(y-34)>18?.04:0;
-      if(tg>=0)opt(p.iCr*(.035+wd+.06*p.rAs+(a>84?.02:0)+(m.runK[i]==1?.05:0))*(TC.f=='4-4-2'||TC.f=='3-5-2'?1.08:1)+(r()-.5)*.08,
+      if(tg>=0)opt(p.iCr*(.035+wd+.06*p.rAs+(a>84?.02:0)+(m.runK[i]==1?.05:0))*(TC.f=='4-4-2'||TC.f=='3-5-2'?1.08:1)*(sF==1?1.35:sF==2||sF==4?.7:1)*(sB==3?1.1:1)+(r()-.5)*.08,
         ()=>kick(m,i,m.px[tg]+m.vx[tg]*.6,m.py[tg]+m.vy[tg]*.6,1,'crs',tg));
     }
     /* uzaklaştır */
@@ -1918,7 +1928,7 @@ function chemOf(t,xs){xs=xs||xi(t);const pl=xs.filter(e=>e.p&&e.p.id>=0),ff=t.ta
 const chemM=v=>.97+.06*(v/100);
 function mkIn(t){const xs=xi(t),c=t.tac||{},sp=t.sp||{},pi=t.pi||{},ids=new Set(xs.map(e=>e.p.id)),onP=id=>ids.has(id)?id:-1;let CH=null;try{CH=chemOf(t,xs)}catch(er){CH=null}const cm=CH?chemM(CH.v):1,bdOf=e=>{if(e.p.id<0)return null;const o={};xs.forEach(z=>{if(z!==e&&z.p.id>=0&&bNb(c.f,e.i,z.i)){const l=bLv(bondC(e.p.id,z.p.id));if(l)o[z.p.id]=l}});return Object.keys(o).length?o:null};
  const bn=(t.sq||[]).map(i=>P[i]).filter(p=>p&&!ids.has(p.id)&&!(unav(p))).sort((a,b)=>b.o-a.o).slice(0,9).map(p=>({id:p.id,n:p.n,g:p.pos,tr:p.tr,...(p.dx&&Object.keys(p.dx).length?{dx:p.dx}:{}),ps:p.ps||[p.pos],a:p.a.map(v=>Math.round(v*morM(p))),sk:p.sk||[],rk:'',rn:'',rm:{m:[1,1,1],sh:1,as:1,fo:1,cv:1,ij:1,gm:1,dy:0},age:p.age||27}));
- return{mv:2,tc:{as:1,...(CH?{ch:CH.v}:{}),f:F[c.f]?c.f:'4-4-2',m:c.m??1,p:c.p??1,t:c.t??1,l:c.l??1,pk:onP(sp.pk??-1),fk:onP(sp.fk??-1),co:onP(sp.co??-1)},pl:xs.map(e=>({id:e.p.id,n:e.p.n,g:e.g,q:e.p.pos,tr:e.p.tr,...(e.p.dx&&Object.keys(e.p.dx).length?{dx:e.p.dx}:{}),a:((fm)=>e.p.a.map((v,k)=>Math.round(ea(e,k)*morM(e.p)*cm*fm[k])))(fatM(e.p)),...(bdOf(e)?{bd:bdOf(e)}:{}),sk:e.p.sk||[],rk:e.ro.k,rn:/0$/.test(e.ro.k)?'':e.ro.s,rm:{m:e.ro.m,sh:e.ro.sh,as:e.ro.as,fo:e.ro.fo,cv:e.ro.cv,ij:e.ro.ij,gm:e.ro.gm,dy:e.ro.dy},age:e.p.age||27,...(FTK(e.p)>0?{ft:Math.round(FTK(e.p)*1000)/1000}:{}),...(pi['s'+e.i]?{pi:pi['s'+e.i]}:{})})),bn}}
+ return{mv:2,tc:{as:1,...(CH?{ch:CH.v}:{}),f:F[c.f]?c.f:'4-4-2',m:c.m??1,p:c.p??1,t:c.t??1,l:c.l??1,...(c.bs?{bs:c.bs}:{}),...(c.fz?{fz:c.fz}:{}),pk:onP(sp.pk??-1),fk:onP(sp.fk??-1),co:onP(sp.co??-1)},pl:xs.map(e=>({id:e.p.id,n:e.p.n,g:e.g,q:e.p.pos,tr:e.p.tr,...(e.p.dx&&Object.keys(e.p.dx).length?{dx:e.p.dx}:{}),a:((fm)=>e.p.a.map((v,k)=>Math.round(ea(e,k)*morM(e.p)*cm*fm[k])))(fatM(e.p)),...(bdOf(e)?{bd:bdOf(e)}:{}),sk:e.p.sk||[],rk:e.ro.k,rn:/0$/.test(e.ro.k)?'':e.ro.s,rm:{m:e.ro.m,sh:e.ro.sh,as:e.ro.as,fo:e.ro.fo,cv:e.ro.cv,ij:e.ro.ij,gm:e.ro.gm,dy:e.ro.dy},age:e.p.age||27,...(FTK(e.p)>0?{ft:Math.round(FTK(e.p)*1000)/1000}:{}),...(pi['s'+e.i]?{pi:pi['s'+e.i]}:{})})),bn}}
 /* maç başında yalnızca motor girdisi saklanır; canlı yayın bunu kendi cihazında simüle eder */
 function pre(H,Aw,seed){return{in:{h1:mkIn(H),a1:mkIn(Aw)},sd:seed}}
 function sim(H,Aw,seed,H2,A2,PI,CQ){
@@ -3122,6 +3132,8 @@ const rfx=r=>{const a=[['Hücum katkısı',r.m[0]],['Orta saha katkısı',r.m[1]
 const nt=x=>`<div class="mut small" style="margin:4px 0 2px">${x}</div>`,pc=v=>Math.round((v-1)*100),sg=v=>v>0?'+%'+v:v<0?'−%'+(-v):'±0',
 FD={'4-4-2':'Dengeli, klasik diziliş.','4-3-3':'Üç forvetle hücum ağırlıklı.','3-5-2':'Orta sahayı güçlendirir, savunmada biraz açık verir.','4-2-3-1':'Orta saha ve hücum arkası dengesi, tek forvet.','5-3-2':'Savunma ağırlıklı, hücum gücü düşer.','4-5-1':'Orta sahada kalabalık, tek forvet.','3-4-3':'Üç stoper ve üç forvetle en ofansif diziliş; kanatlar çok açık.','4-1-4-1':'Tek ön libero savunmayı korur, dört orta saha topu tutar.','4-4-1-1':'Forvet arkasında bir oyun kurucu; dengeli ve geçişlerde etkili.','5-4-1':'Otobüs: beş defans, dört orta saha. Kalesini kapatır, az gol atar.'},
 fdet=f=>{const dtxt=n=>n==3?'3 stoper':n==5?'3 stoper, 2 bek':'2 stoper, 2 bek',a=F[f],c={};RLM[f].forEach(r=>c[r]=(c[r]||0)+1);const sr=roles(f).map((g,i)=>srole(f,i,g)),nM=sr.filter(x=>x=='M').length,nW=sr.filter(x=>x=='W').length,nF=sr.filter(x=>x=='F').length,mt=[nM?nM+' orta saha':'',nW?nW+' kanat':'',nF?nF+' forvet':''].filter(Boolean).join(', ');return`${FD[f]||''} ${dtxt(a[0])}, ${mt}. Etkisi: hücum ${sg(pc(a[3]))}, orta saha ${sg(pc(a[4]))}, savunma ${sg(pc(a[5]))}.`},
+STYB=[['Dengeli','Ek bir etki yok, oyun kurma oyuncuların kendi kararına kalır.'],['Defanstan kısa pasla çık','Savunmadan kısa ve güvenli paslarla çıkar. Kendi yarı sahada uzun toplar azalır, top kaybı riski düşer.'],['Uzun top oyna','Kendi yarı sahasından ileriye uzun toplar çok denenir. Hızlı ve direkt ama riskli, top kaybı artabilir.'],['Kanatları kullan','Top sık sık kanatlara açılır, bekler ve kanatlar oyunun merkezi olur.'],['Ortadan oyna','Paslar orta alandan ve oyun kurucular üzerinden ilerler, kanatlara az açılır.'],['Koşu yoluna pas yap','Boşa koşan oyunculara ileriye pas aranır, arkaya sızma artar.']],
+STYF=[['Karışık','Orta, pas ve şut dengeli kullanılır, ek bir etki yok.'],['Çok orta aç','Kanatlardan sık orta açılır (orta ×1,35). Kafa vuruşu güçlü forvet ve ortacılar için uygun; paslaşarak ceza sahasına girme azalır.'],['Paslaşarak ceza alanına gir','Ceza sahasına paslaşarak girmeye çalışır. Orta (×0,7) ve şut azalır, net pozisyon aranır.'],['Kaleyi görünce vur','Şut denemeleri artar (×1,25), uzaktan şut da çoğalır. Pas sayısı azalır.'],['Çalımla ceza alanına gir','Ceza sahasına top sürerek girer, adam eksiltme artar (×1,25). Orta azalır, top kaybı riski artar.']],
 NOTE={m:{'-1':'Tamamen defans: takım kendi yarısına çekilir, neredeyse hiç ileri çıkmaz. Gol yemek zorlaşır ama gol atmak da çok zorlaşır.',0:'Defansif: hücum −%6, savunma +%6.',1:'Dengeli: ek bir etki yok.',2:'Ofansif: hücum +%7, savunma −%6.',3:'Tamamen hücum: herkes ileri çıkar, çok şut ve koşu. Gol atma şansı artar ama arkada büyük boşluklar kalır.'},
 p:['Düşük pres: orta saha −%1; rakibe göre daha az faul yaparsın, son dakikalarda yorulmazsın.','Orta pres: dengeli; son 30 dakikada hafif yorulursun (en fazla −%2).','Yüksek pres: orta saha +%1; rakibe göre daha çok faul ve kart; son 30 dakikada yorulursun (en fazla −%4).'],
 t:['Yavaş tempo: maçtaki pozisyon sayısı azalır (iki takımın tempoları birlikte etkiler).','Normal tempo: pozisyon sayısı standart.','Hızlı tempo: pozisyon sayısı artar (iki takımın tempoları birlikte etkiler).'],
@@ -3140,7 +3152,7 @@ ${LV.on&&LV.own&&!LV.rep?nt('⚡ Canlı maç: oyuncuların o anki kondisyonu. De
 ${sp&&sp.id>=0?`<div class="card">${prow(sp,'')}${fitRow(sp,fsl)}</div>`:'<p class="mut small">Oyuncuyu <b>basılı tutup</b> yedekteki ya da sahadaki başka bir oyuncunun üstüne sürükleyerek yerlerini değiştir. Sahadaki oyuncuya dokununca rol ve talimat penceresi açılır.</p>'}
 <button class="btn ghost" onclick="autoXI()">Otomatik en iyi 11</button>
 <div class="card"><b>Diziliş</b><div class="chips">${Object.keys(F).map(f=>`<button class="chip ${c.f==f?'on':''}" onclick="tac('f','${f}')">${f}</button>`).join('')}</div>
-${nt(fdet(c.f))}<label>Oyun anlayışı</label><div class="seg seg5">${[[-1,'Tam defans'],[0,'Defansif'],[1,'Dengeli'],[2,'Ofansif'],[3,'Tam hücum']].map(([v,l])=>`<button class="chip ${(c.m??1)==v?'on':''}" onclick="tac('m',${v})">${l}</button>`).join('')}</div>${nt(NOTE.m[c.m??1])}<label>Pres</label>${seg('p',['Düşük','Orta','Yüksek'])}${nt(NOTE.p[c.p])}<label>Tempo</label>${seg('t',['Yavaş','Normal','Hızlı'])}${nt(NOTE.t[c.t])}<label>Savunma hattı</label>${seg('l',['Derin','Orta','Yüksek'])}${nt(NOTE.l[c.l])}</div>
+${nt(fdet(c.f))}<label>Oyun kurma şekli</label><div class="chips">${STYB.map(([l],i)=>`<button class="chip ${(c.bs??0)==i?'on':''}" onclick="tac('bs',${i})">${l}</button>`).join('')}</div>${nt(STYB[c.bs??0][1])}<label>Üçüncü bölge (son bölge)</label><div class="chips">${STYF.map(([l],i)=>`<button class="chip ${(c.fz??0)==i?'on':''}" onclick="tac('fz',${i})">${l}</button>`).join('')}</div>${nt(STYF[c.fz??0][1])}<label>Oyun anlayışı</label><div class="seg seg5">${[[-1,'Tam defans'],[0,'Defansif'],[1,'Dengeli'],[2,'Ofansif'],[3,'Tam hücum']].map(([v,l])=>`<button class="chip ${(c.m??1)==v?'on':''}" onclick="tac('m',${v})">${l}</button>`).join('')}</div>${nt(NOTE.m[c.m??1])}<label>Pres</label>${seg('p',['Düşük','Orta','Yüksek'])}${nt(NOTE.p[c.p])}<label>Tempo</label>${seg('t',['Yavaş','Normal','Hızlı'])}${nt(NOTE.t[c.t])}<label>Savunma hattı</label>${seg('l',['Derin','Orta','Yüksek'])}${nt(NOTE.l[c.l])}</div>
 ${restCard(s.xs)}${chemCard(t,s.xs)}<div class="card"><b>Takım gücü (ilk 11 ort. ${s.o})</b>${bar('Hücum',s.A)}${bar('Orta saha',s.M)}${bar('Savunma',s.D)}${bar('Kaleci',s.G)}<p class="mut small">Sakat oyuncular ilk 11'den otomatik çıkarılır, iyileşince geri döner. Yüksek pres geç dakikalarda yorar; yüksek hat orta sahayı güçlendirir ama arkada boşluk bırakır.</p></div>${spCard(t,s)}${fitCard(s)}`};
 H.mac=()=>verCard()+fmCard()+H.mac0();H.mac0=()=>{const sl=slots(),RR=RV(),ns=Object.keys(RR).map(Number).filter(n=>sOf(n)==ds()).sort((a,b)=>b-a),nx=sl.findIndex((_,i)=>!fin(i));
 return frCard()+cupCard()+(nx>=0?`<div class="card"><b>${L.cfg.mar?'Sezon '+(sOf(nx)+1)+' · ':''}Hafta ${nx%SN()+1}</b> <span class="mut small">${rtime(sl[nx])}</span>${sl[nx]<=Date.now()?' <span class="pk">🔴 Oynanıyor · sonuç maç bitince</span>':''}${fxs(nx).map(([h,a])=>`<div class="row sp" style="padding:5px 0"><span>${bdg(T[h])} ${esc(T[h].name)}</span><span class="mut">–</span><span>${esc(T[a].name)} ${bdg(T[a])}</span></div>`).join('')}</div>`:'')+
@@ -3596,8 +3608,9 @@ function chemCard(t,xs){const c=chemOf(t,xs),col=c.v>=75?'var(--g)':c.v>=55?'#ff
 function capCard(){const t=my();if(!t||!L||L.status!='play')return'';const n=txRecent(t);if(n<6)return'';const cp=t.sp&&P[t.sp.cap]?P[t.sp.cap]:(xi(t)[0]||{}).p;const nm=cp&&cp.n?sn(cp.n):'Kaptan';
  return`<div class="card" style="border-color:#ff8a7a"><b>🗣️ Kaptan ${esc(nm)}</b><p class="small" style="margin:6px 0 0">“Hocam, son maçtan beri ${n} oyuncu gelip gitti. Soyunma odasında kimse kimseyi tanımıyor, takımın havası bozuldu. Biraz istikrar lazım, bu kadroya güvenelim.”</p><p class="mut small" style="margin:6px 0 0">Kadro uyumu ve oyuncu moralleri düşük. Bir sonraki lig maçından sonra toparlanır.</p></div>`}
 /* ===== SÜRÜM KONTROLÜ: herkes aynı sürümde olmalı (sonuçları lobi kurucusunun cihazı hesaplar) ===== */
-const APPV=20261221.02;
+const APPV=20261221.03;
 const UPDN=[
+ {v:20261221.03,d:'21 Aralık',n:['Taktik ekranına Oyun stili eklendi: oyun kurma şeklini (kısa pas, uzun top, kanat, orta alan, koşu yoluna pas) ve üçüncü bölgede atağı nasıl bitireceğini (orta, paslaşarak giriş, şut, çalım) seç']},
  {v:20261221.02,d:'21 Aralık',n:['Kadro uyumu artık daha çabuk yükseliyor: birlikte oynayan oyuncular çok daha kısa sürede tam uyuma ulaşıyor']},
  {v:20261221.01,d:'21 Aralık',n:['Yorgunluk artık oyuncunun Dayanıklılık, Güç, Denge ve FİZ özelliklerine bağlı: dayanıklı oyuncu geç ve az yorulur, zayıf yapılı oyuncu çabuk yorulur','Yorgun oyuncunun maçtaki performansı düşüyor (HIZ ve FİZ en çok)','Satılık listesi her lig maçı bitince yenileniyor; sezon ortası ve sezon sonu transfer dönemlerinde eskisi gibi 15 dakikada bir']},
  {v:20261219.06,d:'19 Aralık',n:['Ana menüye dönüş düğmesi daha anlaşılır hâle getirildi']},
