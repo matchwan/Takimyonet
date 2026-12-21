@@ -2040,7 +2040,7 @@ function newsCard(){const it=newsItems();if(!it.length)return'';let seen=-1;try{
   return`<div class="card"><div class="row sp"><b>📰 Haberler ve bildirimler</b>${nw?`<span class="pk">🔔 ${nw} yeni</span>`:''}</div>${it.slice(0,10).map(z=>`<div class="row" style="padding:5px 0;border-top:1px solid var(--bd);gap:8px;align-items:flex-start"><span>${z.i}</span><span class="small grow">${esc(z.t)}${z.k>seen&&z.k<1e8?' <b style="color:var(--g)">• yeni</b>':''}</span></div>`).join('')}</div>`}
 /* ---- Durum ve veri katmanı ---- */
 let pid;try{pid=localStorage.pid||(localStorage.pid=Math.random().toString(36).slice(2,9))}catch(e){pid=Math.random().toString(36).slice(2,9)}
-const PID0=pid,pidFor=c=>{try{return localStorage['pl_'+c]||PID0}catch(e){return PID0}};
+let PID0=pid;const pidFor=c=>{try{return localStorage['pl_'+c]||PID0}catch(e){return PID0}};
 const myL=()=>{try{return JSON.parse(localStorage.myL||'[]').filter(x=>x&&/^[A-Z0-9]{4}$/.test(x.c))}catch(e){return[]}},
 saveL=(c,n,st)=>{if(!c||c=='SOLO')return;try{const a=myL(),o=a.find(x=>x.c==c)||{},b=a.filter(x=>x.c!=c);b.unshift({c,g:String((L&&code==c&&L.cfg&&L.cfg.nm)||o.g||'').slice(0,40),n:String(n||o.n||'').slice(0,40),st:st||o.st||'',t:Date.now()});const a2=b;localStorage.myL=JSON.stringify(a2.slice(0,20))}catch(e){}},
 dropL=c=>{try{localStorage.myL=JSON.stringify(myL().filter(x=>x.c!=c))}catch(e){}},
@@ -2058,7 +2058,41 @@ try{if(window.claude&&claude.use)claude.use('db').then(d=>{if(d&&!db){db=d;if(V.
   qwrap=q=>({docs:q.docs.map(wrap),size:q.size,empty:q.empty}),
   A={doc:p=>{const r=fs.doc(p);return{set:d=>r.set({j:JSON.stringify(d),t:Date.now()}),get:()=>r.get().then(wrap),delete:()=>r.delete(),onSnapshot:(f,e)=>r.onSnapshot(x=>f(wrap(x)),e)}},
      collection:p=>{const r=fs.collection(p);return{get:()=>r.get().then(qwrap),onSnapshot:(f,e)=>r.onSnapshot(q=>f(qwrap(q)),e)}}};
-  firebase.auth().signInAnonymously().then(()=>{if(!db){db=A;if(V.s=='menu')render()}}).catch(e=>{console.error(e);toast('Online bağlantı kurulamadı: '+(e.code||e.message))})}catch(e){console.error(e)}})();
+  
+  /* ===== Google girişi: kimlik (pid) hesaba bağlanır, her tarayıcıda/cihazda aynı kalır ===== */
+  const au=firebase.auth(),UK=['myL','resL','mgrN','pid'],isUK=k=>UK.includes(k)||/^pl_/.test(k);
+  const getK=()=>{const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k!='pid'&&isUK(k))o[k]=localStorage.getItem(k)}}catch(e){}return o};
+  const clrK=()=>{try{Object.keys(localStorage).filter(isUK).forEach(k=>localStorage.removeItem(k))}catch(e){}};
+  let uid=null,last='';
+  const push=()=>{if(!uid)return;const k=getK(),s=JSON.stringify(k)+'|'+PID0;if(s==last)return;last=s;A.doc('users/'+uid).set({pid:PID0,ls:k}).catch(()=>{last=''})};
+  const ov=document.createElement('div');
+  ov.style.cssText='position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px;background:#0b1220;color:#fff;text-align:center;padding:24px;font-family:system-ui,sans-serif';
+  ov.innerHTML='<div style="font-size:24px;font-weight:700">⚽ Takım Yönet</div><div style="opacity:.8;max-width:300px;line-height:1.4">Google hesabınla giriş yap. Takımların ve liglerin her tarayıcıda ve cihazda seninle gelir.</div><button id="glb" style="padding:14px 22px;border-radius:12px;border:0;background:#fff;color:#111;font-size:16px;font-weight:600">Google ile giriş yap</button><div id="gle" style="color:#f88;font-size:13px;max-width:300px"></div>';
+  document.body.appendChild(ov);
+  ov.querySelector('#glb').onclick=()=>{ov.querySelector('#gle').textContent='';au.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>{ov.querySelector('#gle').textContent='Giriş olmadı: '+(e.code||e.message)})};
+  const ready=async u=>{
+    if(uid==u.uid)return;
+    let d=null,own=null;
+    try{const s=await A.doc('users/'+u.uid).get();if(s.exists)d=s.data()}catch(e){console.error(e);ov.style.display='flex';ov.querySelector('#gle').textContent='Hesap verisi okunamadı (Firestore kuralları?): '+(e.code||e.message);return}
+    try{own=localStorage.uidOwner}catch(e){}
+    if(own&&own!=u.uid)clrK(); /* aynı cihazda başka hesap: eski hesabın yerel verisini temizle */
+    try{
+      if(d&&d.pid){
+        const loc=getK(),cl=d.ls||{};
+        for(const k in cl){if(k=='myL'){let a=[],b=[];try{a=JSON.parse(cl.myL)}catch(e){}try{b=JSON.parse(loc.myL||'[]')}catch(e){}const m=new Map();[...a,...b].forEach(x=>{if(x&&x.c&&(!m.has(x.c)||(x.t||0)>(m.get(x.c).t||0)))m.set(x.c,x)});localStorage.myL=JSON.stringify([...m.values()].sort((x,y)=>(y.t||0)-(x.t||0)).slice(0,20))}else localStorage.setItem(k,cl[k])}
+        PID0=d.pid;localStorage.pid=d.pid;
+      }else{
+        let p=null;try{p=localStorage.pid}catch(e){}
+        if(!p)p=Math.random().toString(36).slice(2,9);
+        PID0=p;localStorage.pid=p;
+      }
+      localStorage.uidOwner=u.uid;
+    }catch(e){if(d&&d.pid)PID0=d.pid}
+    uid=u.uid;pid=PID0;last='';push();setInterval(push,3000);
+    ov.style.display='none';
+    if(!db){db=A;if(V.s=='menu')render()}
+  };
+  au.onAuthStateChanged(u=>{if(u&&!u.isAnonymous)ready(u);else ov.style.display='flex'})}catch(e){console.error(e)}})();
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2600)};
 function sub(){PK=null;C={};PV={};CP={};CU={};CQD={};unsub.forEach(f=>f&&f());unsub=[];/* eski abonelikleri kapat, sonra yenilerini aç */unsub.push(db.collection('leagues/'+code+'/cmd').onSnapshot(q=>{const o={};q.docs.forEach(d=>{const x=d.data();if(x&&x.n!=null){(o[x.n+'_'+x.i]=o[x.n+'_'+x.i]||{})[x.s]=x.l||[]}});/* yalnızca izlenen maçın komutları değiştiyse yeniden hesapla */const lk=LV.on?LV.n+'_'+LV.i:null,ch=lk!=null&&JSON.stringify(o[lk]||null)!=JSON.stringify(CQD[lk]||null);CQD=o;if(ch&&LV.on)lvResim()},()=>{}));unsub.push(db.collection('leagues/'+code+'/cup').onSnapshot(q=>{CU={};q.docs.forEach(d=>{const x=d.data();if(x&&x.k!=null)CU[x.k]=x});PK=null;applyProg();if(V.s=='hub'&&!LV.on)render()},()=>{}));const p='leagues/'+code;unsub.push(db.collection(p+'/fm').onSnapshot(q=>{FMQ={};q.docs.forEach(d=>{const x=d.data();if(x&&x.id)FMQ[x.id]=x});try{fmTick(1)}catch(e){console.error(e)}},()=>{}));unsub.push(db.collection(p+'/camp').onSnapshot(q=>{CP={};CPO={};q.docs.forEach(d=>{const x=d.data();if(x&&x.k!=null)CP[x.k]=x;else if(x&&x.ok!=null)CPO[x.ok+'_'+x.tid]=x});PK=null;applyProg();if(V.s=='hub'&&!LV.on)render()},()=>{}));CHT=[];unsub.push(db.collection(p+'/chat').onSnapshot(q=>chatUpd(q.docs.map(d=>d.data())),()=>{}));
 RQ=[];rqUpd.on=0;TX=[];OFR=[];ofrUpd.on=0;unsub.push(db.collection(p+'/tx').onSnapshot(q=>{TX=q.docs.map(d=>d.data()).filter(Boolean);if(V.txo)txDraw();else if(V.s=='hub'&&(V.tab=='lig'||V.tab=='home')&&V.tmo==null)render()},()=>{}));unsub.push(db.collection(p+'/off').onSnapshot(q=>ofrUpd(q.docs.map(d=>d.data()).filter(Boolean)),()=>{}));unsub.push(db.collection(p+'/rq').onSnapshot(q=>rqUpd(q.docs.map(d=>d.data())),()=>{}));
