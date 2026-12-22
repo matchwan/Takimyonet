@@ -3588,7 +3588,7 @@ const meMin=(c,h)=>{const lim=h==1?2700:5400;return c<lim?Math.floor(c/60)+1+'�
    3D sahnenin kendisi mac3d.js içindedir (three-paket.js ile birlikte ilk maç açılışında yüklenir). Yüklenemezse ya da cihaz zorlanırsa 2B görünüm devam eder. */
 const M3={st:0,f:0,wf:0,k:'',want:()=>lsG('m3d')!='0',
  load(){if(M3.st)return;M3.st=1;const add=(u,ok)=>{const e=document.createElement('script');e.src=u+'?v='+APPV;e.onload=ok;e.onerror=()=>{M3.st=0;if(LV.on&&LV.m3){LV.m3=0;toast('3B görünüm yüklenemedi, 2B devam ediyor')}};document.head.appendChild(e)};add('three-paket.js',()=>add('mac3d.js',()=>{M3.st=2;if(!window.MAC3D&&LV.on&&LV.m3){LV.m3=0;toast('Bu cihaz 3B görünümü desteklemiyor')}}))},
- start(){M3.k='';msUp();SPK.wake();if(LV.m3)M3.load();M3.full(1)},
+ start(){M3.k='';msUp();SPK.wake();if(LV.m3)M3.load();/* maç küçük ekranda başlar; yan ekrana “Yan izle” ile geçilir */M3.full(0)},
  full(v){const w=$('#l3w');M3.f=v?1:0;M3.k='';if(!w)return;w.classList.toggle('full',!!v);if(v)document.body.appendChild(w);else{const c=$('#lvc');c&&c.parentNode.insertBefore(w,c)}},
  exit(){const w=$('#l3w');M3.f=M3.wf=0;if(w)w.remove()},
  draw(){if(!LV.m3||!window.MAC3D)return false;const w=$('#l3w'),v=$('#l3v');if(!w)return false;if(MAC3D.dead){LV.m3=0;w.classList.remove('d3');if(MAC3D.dead==2)MAC3D.dead=0;toast('Telefon 3B görünümde zorlandı, 2B görünüme geçildi');return false}
@@ -3980,8 +3980,9 @@ function chemCard(t,xs){const c=chemOf(t,xs),col=c.v>=75?'var(--g)':c.v>=55?'#ff
 function capCard(){const t=my();if(!t||!L||L.status!='play')return'';const n=txRecent(t);if(n<6)return'';const cp=t.sp&&P[t.sp.cap]?P[t.sp.cap]:(xi(t)[0]||{}).p;const nm=cp&&cp.n?sn(cp.n):'Kaptan';
  return`<div class="card" style="border-color:#ff8a7a"><b>🗣️ Kaptan ${esc(nm)}</b><p class="small" style="margin:6px 0 0">“Hocam, son maçtan beri ${n} oyuncu gelip gitti. Soyunma odasında kimse kimseyi tanımıyor, takımın havası bozuldu. Biraz istikrar lazım, bu kadroya güvenelim.”</p><p class="mut small" style="margin:6px 0 0">Kadro uyumu ve oyuncu moralleri düşük. Bir sonraki lig maçından sonra toparlanır.</p></div>`}
 /* ===== SÜRÜM KONTROLÜ: herkes aynı sürümde olmalı (sonuçları lobi kurucusunun cihazı hesaplar) ===== */
-const APPV=20261222.11;
+const APPV=20261222.12;
 const UPDN=[
+ {v:20261222.12,d:'22 Aralık',n:['Maç artık küçük ekranda başlıyor, yan ekran için “Yan izle” düğmesine dokun']},
  {v:20261222.11,d:'22 Aralık',n:['Canlı maçta herkes aynı saniyede aynı dakikayı ve aynı skoru görüyor; skor sonradan değişmiyor','Devre arası değişiklikleri ikinci yarıdan 8 saniye önce kilitleniyor ve ikinci yarı herkeste bu kadrolarla başlıyor','Maç sonucu, ekranda izlenen maçın aynısı olarak kaydediliyor']},
  {v:20261222.10,d:'22 Aralık',n:['Bir mevkide ilk 11 dışında en çok 1 oyuncu kaldıysa o mevkiden oyuncu satılamaz ve satılık listesine konamaz','Bu mevkiden oyuncuna teklif gelirse neden satılamadığı teklifte yazar']},
  {v:20261222.09,d:'22 Aralık',n:['Yeni erkek spiker: gerçek maç gibi heyecanlı anlatım, oyuncu adları, uzun gol haykırışı','Korner, serbest vuruş ve taç gibi duran toplarda anlatım artık doğru','Kaleci dalışları yenilendi: sıçrama, topa uzanma, yere düşme ve ayağa kalkma gerçekçi, havada asılı kalmıyor']},
