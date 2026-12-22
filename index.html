@@ -229,7 +229,7 @@ let t=AC.currentTime;N.forEach(([f,d,ty,v])=>{const o=AC.createOscillator(),g=AC
 /* ================= SES: ana kanal, efektler, tribün, müzik ================= */
 const AU={};try{mute=localStorage.mute=='1'}catch(e){}
 function au(){if(AU.c)return AU.c;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const c=AC;AU.c=c;
-  AU.m=c.createGain();AU.m.gain.value=mute?0:1;AU.m.connect(c.destination);
+  AU.m=c.createGain();AU.m.gain.value=mute?0:1;{const L=c.createDynamicsCompressor();L.threshold.value=-9;L.ratio.value=12;L.attack.value=.003;L.release.value=.18;const Q=c.createGain();Q.gain.value=.5;AU.out=c.createGain();AU.out.connect(c.destination);AU.m.connect(L);L.connect(Q);Q.connect(AU.out)}
   AU.sfx=c.createGain();AU.sfx.gain.value=.9;AU.sfx.connect(AU.m);
   AU.mu=c.createGain();AU.mu.gain.value=0;AU.mu.connect(AU.m);
   AU.cr=c.createGain();AU.cr.gain.value=0;AU.cr.connect(AU.m);
@@ -274,39 +274,81 @@ const MSN={on:true};try{MSN.on=localStorage.msnd!='0'}catch(e){}
 const mSnd=()=>!mute&&MSN.on;
 function msUp(){if(AU.c)AU.m.gain.setTargetAtTime(mute||LV.on&&!MSN.on?0:1,AU.c.currentTime,.05)}
 function msTog(){const v=!mSnd();MSN.on=v;try{localStorage.msnd=v?'1':'0'}catch(e){}if(v&&mute){mute=false;try{localStorage.mute='0'}catch(e){}}au();msUp();if(v)snd('ok');else SPK.stop();M3.k='';toast(v?'🔊 Maç sesi açık':'🔇 Maç sesi kapalı')}
-/* ---- SPİKER: telefonun kendi Türkçe okuma sesiyle canlı anlatım. pr: 0 dolgu, 1 pozisyon, 2 önemli, 3 gol/penaltı/kırmızı. Önemli olay konuşmayı böler, küçükler sıra beklemez */
-const SPK={on:true,v:null,cur:-1,q:[],t:0,no:0,lt:0,id:0,ok:typeof speechSynthesis!='undefined'&&typeof SpeechSynthesisUtterance!='undefined',
- init(){if(!SPK.ok)return;try{SPK.on=localStorage.spk!='0'}catch(e){}const f=()=>{try{const a=speechSynthesis.getVoices()||[],tr=a.filter(v=>/^tr/i.test(v.lang||''));SPK.no=a.length&&!tr.length?1:0;SPK.v=tr.sort((x,y)=>SPK.rk(y)-SPK.rk(x))[0]||null}catch(e){}};f();try{speechSynthesis.addEventListener('voiceschanged',f)}catch(e){speechSynthesis.onvoiceschanged=f}
+/* ---- SPİKER: önceden seslendirilmiş erkek spiker (spiker/ klasörü). Cümleler heyecan seviyesine göre ayrı okunmuş parçalardan, oyuncu ve takım adlarıyla birleşir.
+   pr: 0 dolgu, 1 pozisyon, 2 önemli, 3 gol/penaltı/kırmızı. Önemli olay konuşmayı böler, küçükler sıra beklemez. Ses dosyaları yüklenemezse telefonun Türkçe okuma sesine (kalın tonda) geçer. */
+const SPK={on:true,st:0,ix:null,ab:null,buf:new Map(),nm:new Map(),src:[],us:{},v:null,cur:-1,q:[],t:0,lt:0,id:0,ok:!!(window.AudioContext||window.webkitAudioContext),
+ tts:typeof speechSynthesis!='undefined'&&typeof SpeechSynthesisUtterance!='undefined',
+ init(){try{SPK.on=localStorage.spk!='0'}catch(e){}if(SPK.tts){const f=()=>{try{const a=(speechSynthesis.getVoices()||[]).filter(v=>/^tr/i.test(v.lang||''));SPK.v=a.sort((x,y)=>SPK.rk(y)-SPK.rk(x))[0]||null}catch(e){}};f();try{speechSynthesis.addEventListener('voiceschanged',f)}catch(e){}}
   document.addEventListener('visibilitychange',()=>{if(document.hidden)SPK.stop()})},
- rk:v=>(/natural|neural|online|premium|enhanced|gelişmiş/i.test(v.name)?4:0)+(/ahmet|tolga|cem|male/i.test(v.name)&&!/female/i.test(v.name)?1:0),
- can:()=>SPK.ok&&SPK.on&&!SPK.no&&mSnd()&&LV.on&&!document.hidden,
- /* ilk konuşma dokunuşla başlamalı (iPhone kuralı) */
- wake(){if(!SPK.can())return;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;u.lang='tr-TR';speechSynthesis.speak(u)}catch(e){}},
- cl:t=>String(t||'').replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu,'').replace(/G[Oo]{3,}L/g,'Gooool').replace(/(\d+)\s*[–-]\s*(\d+)/g,'$1, $2').replace(/ [–-] /g,', ').replace(/[′']+(?=\s|$)/g,'').replace(/°C/g,' derece').replace(/[A-ZÇĞİÖŞÜ]{4,}/g,w=>w[0]+w.slice(1).toLocaleLowerCase('tr')).replace(/\s+/g,' ').trim(),
- say(t,pr=1,keep=0){if(!SPK.can())return;t=SPK.cl(t);if(!t)return;if(LV.rep&&LV.sp>1&&pr<2)return;const now=performance.now(),busy=SPK.cur>=0&&now<SPK.t;
-  if(busy){if(pr>SPK.cur&&pr>=2){SPK.q=SPK.q.filter(z=>z.keep&&pr<3);SPK.cut();setTimeout(()=>SPK.go(t,pr),70);SPK.cur=pr;SPK.t=now+800}else if(keep||pr>=2){SPK.q.push({t,pr,keep,x:now+(keep?9000:2600)});SPK.q=SPK.q.slice(-3)}return}
-  if(pr==0&&now-SPK.lt<900)return;SPK.go(t,pr)},
- go(t,pr){if(!SPK.can()){SPK.cur=-1;return}try{const u=new SpeechSynthesisUtterance(t),id=++SPK.id;u.lang='tr-TR';if(SPK.v)u.voice=SPK.v;u.rate=[1.08,1.1,1.16,1.12][pr];u.pitch=[1,1.02,1.12,1.3][pr];u.volume=1;u.onend=u.onerror=()=>{if(id===SPK.id)SPK.end()};SPK.cur=pr;SPK.t=performance.now()+t.length*105+1600;SPK.duck(1);speechSynthesis.speak(u);SPK.u=u;clearTimeout(SPK.w);SPK.w=setTimeout(()=>{if(id===SPK.id)SPK.end()},t.length*105+1700)}catch(e){SPK.cur=-1}},
- end(){SPK.cur=-1;SPK.id++;SPK.lt=performance.now();SPK.q=SPK.q.filter(z=>z.x>SPK.lt);const n=SPK.q.shift();if(n)SPK.go(n.t,n.pr);else SPK.duck(0)},
- cut(){SPK.id++;try{speechSynthesis.cancel()}catch(e){}},
+ rk:v=>(/ahmet|tolga|cem|\bmale|erkek/i.test(v.name)&&!/female/i.test(v.name)?6:0)+(/natural|neural|online|premium|enhanced|gelişmiş/i.test(v.name)?2:0),
+ can:()=>SPK.on&&mSnd()&&LV.on&&!document.hidden&&(SPK.st==2||SPK.st==3&&!!SPK.v),
+ /* ses paketi ilk maç açılışında bir kez iner */
+ load(){if(SPK.st==1||SPK.st==2){if(SPK.st==2)SPK.prep();return}SPK.st=1;const x=()=>{SPK.st=3};const go=()=>Promise.all([fetch('spiker/ses.json?v='+SPV).then(r=>r.ok?r.json():Promise.reject()),fetch('spiker/ses.bin?v='+SPV).then(r=>r.ok?r.arrayBuffer():Promise.reject())]).then(([i,b])=>{SPK.ix=i;SPK.ab=b;SPK.st=2;SPK.prep()}).catch(x);
+  if(window.SPB)go();else{const e=document.createElement('script');e.src='spiker/metin.js?v='+SPV;e.onload=go;e.onerror=x;document.head.appendChild(e)}},
+ /* bu maçtaki oyuncuların adları önceden hazırlanır */
+ prep(){if(SPK.st!=2||!SPK.on)return;try{const n=new Set((LV.nm0||[]).map(lvSn)),I=LV.x&&lvIn(LV.x,1);if(I)I.forEach(t=>{t.pl.forEach(p=>n.add(lvSn(p.n)));(t.bn||[]).forEach(p=>n.add(lvSn(p.n)))});[...n].forEach((z,i)=>setTimeout(()=>{SPK.name(z,2);SPK.name(z,0)},i*25))}catch(e){}},
+ dec(ab){return new Promise((ok,no)=>{try{const c=au();if(!c)return no();const p=c.decodeAudioData(ab,ok,no);if(p&&p.then)p.then(ok,no)}catch(e){no(e)}}).then(b=>{/* baştaki ve sondaki boşluğu at */const d=b.getChannelData(0),n=d.length;let i=0,j=n-1;while(i<n&&Math.abs(d[i])<.012)i++;while(j>i&&Math.abs(d[j])<.012)j--;const r=b.sampleRate;return{b,a:Math.max(0,i/r-.006),d:Math.max(.05,(j-i)/r+.02)}})},
+ clip(k){if(!SPK.buf.has(k)){const p=SPK.ix&&SPK.ix[k];SPK.buf.set(k,p?SPK.dec(SPK.ab.slice(p[0],p[0]+p[1])).catch(()=>null):Promise.resolve(null))}return SPK.buf.get(k)},
+ name(n,l){const k=SPH(n)+(l>1?2:0);if(!SPK.nm.has(k)){if(SPK.nm.size>220)SPK.nm.delete(SPK.nm.keys().next().value);SPK.nm.set(k,fetch('spiker/ad/'+k+'.mp3').then(r=>r.ok?r.arrayBuffer():Promise.reject()).then(SPK.dec).catch(()=>null))}return SPK.nm.get(k)},
+ wake(){SPK.load();try{au()&&AU.c.state=='suspended'&&AU.c.resume()}catch(e){}},
+ /* olay adı + bilgiler → cümle. x: {p,q,t,o,d} */
+ line(k,x={}){const L=window.SPB&&SPB[k];if(!L)return null;const u=SPK.us[k]=SPK.us[k]||[],ok=L.map((_,i)=>i).filter(i=>!u.includes(i)&&!(/\{p\}/.test(L[i])&&!x.p||/\{q\}/.test(L[i])&&!x.q)),c=ok.length?ok:L.map((_,i)=>i),i=c[Math.random()*c.length|0];u.push(i);if(u.length>Math.max(0,Math.min(3,L.length-1)))u.shift();return SPK.mk(L[i],x)},
+ mk(l,x){const v=+l[0],k=[],tx=[],tm=(n)=>{k.push({c:SPH('T'+n)+(v>1?2:1),t:1});tx.push(n)};
+  l.slice(1).split('|').forEach(z=>{z=z.trim();if(!z||z==',')return;if(z[0]=='#'){k.push({c:z.slice(1),g:1});tx.push('Gooool!');return}
+   if(z=='{p}'||z=='{q}'){const n=x[z[1]];if(n){k.push({n,v});tx.push(n+(v>1?'!':','))}return}if(z=='{t}'||z=='{o}'){const n=x[z[1]];if(n)tm(n);return}
+   if(z=='{d}'){const d=Math.min(90,Math.max(1,x.d||1));k.push({c:SPH('0Dakika '+d)});tx.push('Dakika '+d);return}
+   if(z=='{s}'){[0,1].forEach(i=>{tm(LV.TM[i].name);const g=LV.sc[i];if(g<10)k.push({c:SPH('0'+g)});tx.push(g+(i?'.':','))});return}
+   k.push({c:SPH(v+z)});tx.push(z)});return{k,tx:tx.join(' '),v}},
+ ev(k,x,pr=1,keep=0){if(!SPK.can())return;if(!window.SPB)return;const l=SPK.line(k,x);if(l)SPK.say(l,pr,keep)},
+ nameOnly(n,v){if(n)SPK.say({k:[{n,v}],tx:n,v},0)},
+ say(u,pr=1,keep=0){if(!SPK.can())return;if(LV.rep&&LV.sp>1&&pr<2)return;const now=performance.now(),busy=SPK.cur>=0&&now<SPK.t;
+  if(busy){if(pr>SPK.cur&&pr>=2){SPK.q=SPK.q.filter(z=>z.keep&&pr<3);SPK.cut();SPK.go(u,pr)}else if(keep||pr>=2){SPK.q.push({u,pr,keep,x:now+(keep?12000:1500)});SPK.q=SPK.q.slice(-4)}return}
+  SPK.go(u,pr)},
+ go(u,pr){if(!SPK.can()){SPK.cur=-1;return}const id=++SPK.id;SPK.cur=pr;SPK.t=performance.now()+2500;SPK.lt=performance.now();if(SPK.st!=2)return SPK.goT(u,pr,id);
+  Promise.all(u.k.map(z=>z.n?SPK.name(z.n,z.v):SPK.clip(z.c))).then(B=>{if(id!==SPK.id||!SPK.can())return;const c=AU.c;if(!c||c.state!='running'){SPK.end();return}
+   if(!AU.sp){const g=c.createGain(),k=c.createDynamicsCompressor(),e=c.createBiquadFilter();g.gain.value=1.7;e.type='peaking';e.frequency.value=2800;e.gain.value=2.5;e.Q.value=.8;k.threshold.value=-16;k.ratio.value=4;k.attack.value=.004;k.release.value=.12;g.connect(e);const o=c.createGain();o.gain.value=.62;e.connect(k);k.connect(o);o.connect(AU.out);AU.sp=g}
+   let t=c.currentTime+.02,any=0;SPK.src=[];B.forEach((b,i)=>{if(!b)return;any=1;const z=u.k[i],s=c.createBufferSource();s.buffer=b.b;/* küçük hız farkı aynı kaydın tekrarını gizler */const q=u.v>1?1+Math.random()*.035:.99+Math.random()*.03;s.playbackRate.value=q;s.connect(AU.sp);s.start(t,b.a,b.d);SPK.src.push(s);t+=b.d/q+(z.g?.16:u.v>1?.035:.07)});
+   if(!any){SPK.end();return}SPK.duck(1);const ms=(t-c.currentTime)*1000;SPK.t=performance.now()+ms+200;clearTimeout(SPK.w);SPK.w=setTimeout(()=>{if(id===SPK.id)SPK.end()},ms)}).catch(()=>{if(id===SPK.id)SPK.end()})},
+ /* yedek: telefonun okuma sesi */
+ goT(u,pr,id){try{const w=new SpeechSynthesisUtterance(u.tx);w.lang='tr-TR';if(SPK.v)w.voice=SPK.v;w.rate=[1.06,1.1,1.16,1.1][pr];w.pitch=SPK.rk(SPK.v)>=6?[.95,1,1.1,1.2][pr]:[.55,.6,.7,.8][pr];w.onend=w.onerror=()=>{if(id===SPK.id)SPK.end()};SPK.t=performance.now()+u.tx.length*105+1600;SPK.duck(1);speechSynthesis.speak(w);SPK.u=w;clearTimeout(SPK.w);SPK.w=setTimeout(()=>{if(id===SPK.id)SPK.end()},u.tx.length*105+1700)}catch(e){SPK.cur=-1}},
+ end(){SPK.cur=-1;SPK.id++;SPK.lt=performance.now();SPK.q=SPK.q.filter(z=>z.x>SPK.lt);const n=SPK.q.shift();if(n)SPK.go(n.u,n.pr);else SPK.duck(0)},
+ cut(){SPK.id++;SPK.src.forEach(s=>{try{s.stop()}catch(e){}});SPK.src=[];if(SPK.st==3)try{speechSynthesis.cancel()}catch(e){}},
  stop(){clearTimeout(SPK.w);SPK.q=[];SPK.cur=-1;SPK.cut();SPK.duck(0)},
  /* spiker konuşurken tribün biraz kısılır */
- duck(d){if(AU.c&&AU.cs)AU.cr.gain.setTargetAtTime(d?.5:1,AU.c.currentTime,.18)},
- tog(){if(!SPK.ok)return toast('Bu tarayıcı sesli anlatımı desteklemiyor');SPK.on=!SPK.on;try{localStorage.spk=SPK.on?'1':'0'}catch(e){}M3.k='';if(!SPK.on){SPK.stop();return toast('🎙️ Spiker kapalı')}if(!mSnd())msTog();if(SPK.no)return toast('Telefonunda Türkçe konuşma sesi yok. Ayarlardan “Metin okuma” bölümünden Türkçe sesi indirebilirsin');toast('🎙️ Spiker açık');SPK.say('Spiker açık.',2)}};SPK.init();
-/* olaydan spiker cümlesi */
-function spkEv(m,e){if(!SPK.can())return;const N=i=>i>=0?lvSn(LV.nm0[i]||''):'',p=N(e.p),q=N(e.q),T=s=>LV.TM[s].name,R=a=>a[Math.abs(e.k*7+e.p*3)%a.length],adv=(()=>{const d=(e.s==0)==(LV.hh!=2)?1:-1;return d>0?e.x:105-e.x})(),sc=()=>`${T(0)} ${LV.sc[0]}, ${T(1)} ${LV.sc[1]}.`;
+ duck(d){if(AU.c&&AU.cs)AU.cr.gain.setTargetAtTime(d?.3:1,AU.c.currentTime,.18)},
+ tog(){if(!SPK.ok)return toast('Bu tarayıcı sesli anlatımı desteklemiyor');SPK.on=!SPK.on;try{localStorage.spk=SPK.on?'1':'0'}catch(e){}M3.k='';if(!SPK.on){SPK.stop();return toast('🎙️ Spiker kapalı')}if(!mSnd())msTog();SPK.wake();toast('🎙️ Spiker açık');SPK.ev('on',{},2)}};SPK.init();
+const SPV=1;
+/* ---- olaydan spiker cümlesi ---- */
+const spkN=i=>i>=0?lvSn(LV.nm0[i]||''):'',spkT=s=>LV.TM[s]?LV.TM[s].name:'',spkAdv=(s,x)=>(s==0)==(LV.hh!=2)?x:105-x,
+ spkX=e=>({p:spkN(e.p),q:spkN(e.q),t:spkT(e.s),o:spkT(1-e.s),d:parseInt(meMin(e.c,LV.hh||1))});
+/* topun geldiği duran top: olaydan hemen önce kullanılan korner / serbest vuruş */
+const setBf=(m,e,n)=>m.log.find(z=>/^go_(co|fk)$/.test(z.t)&&z.s==e.s&&z.k<=e.k&&z.k>e.k-(n||4));
+function spkEv(m,e){if(!SPK.can())return;const x=spkX(e),S=(k,pr,keep)=>SPK.ev(k,x,pr,keep),adv=spkAdv(e.s,e.x),sh=()=>m.log.filter(z=>/^(sht|shf|shh|fks|pks)$/.test(z.t)&&z.k<=e.k&&z.k>e.k-45).pop();
  switch(e.t){
-  case'goal':{const dk=parseInt(meMin(e.c,LV.hh||1)),d=LV.sc[e.s]-LV.sc[1-e.s];SPK.say(e.v?`Kendi kalesine! ${p}, topu kendi ağlarına gönderdi!`:R([`Gooool! Gol! ${p}!`,`Ve gol! Gooool! ${p}!`,`${p}! Gooool! Top ağlarda!`,`Gol! Gol! Gol! ${p} affetmedi!`]),3);
-   SPK.say(`Dakika ${dk}. ${d==0?`${T(e.s)} eşitliği yakaladı!`:d==1&&LV.sc[1-e.s]?`${T(e.s)} öne geçti!`:d==1?`${T(e.s)} golü buldu!`:d>1?`${T(e.s)} farkı açıyor!`:`${T(e.s)} farkı azalttı!`} ${sc()}${!e.v&&q?` Asist ${q}.`:''}`,2,1);break}
-  case'sht':SPK.say(R([`${p} vurdu!`,`${p}, şut!`,`Vuruyor ${p}!`]),2);break;case'shf':SPK.say(R([`${p} uzaktan vurdu!`,`Uzaklardan deniyor ${p}!`]),2);break;case'shh':SPK.say(R([`Kafa vuruşu, ${p}!`,`${p} yükseldi, kafa!`]),2);break;
-  case'fks':SPK.say(`${p}, doğrudan kaleye!`,2);break;case'pks':SPK.say(`${p} geliyor, vurdu!`,3);break;case'pk':SPK.say(`Penaltı! Hakem noktayı gösteriyor! ${T(e.s)} penaltı kazandı!`,3);break;
-  case'save':SPK.say(R([`Kaleci ${p}! Müthiş kurtardı!`,`${p} izin vermiyor!`,`Harika kurtarış! ${p}!`,`${p} çeldi!`]),2);break;case'post':SPK.say(R(['Direk! İnanılmaz!','Top direkten döndü!']),3);break;
-  case'wide':SPK.say(e.v?R(['Üstten dışarı!','Top üstten auta gitti.']):R(['Az farkla dışarı!','Olmadı, top dışarıda.','Auta gitti!']),2);break;case'blk':SPK.say(R([`${p} araya girdi!`,`${p} blokladı!`]),2);break;
-  case'crs':SPK.say(R([`${p}, orta yaptı!`,`${p} ortaladı, ceza sahası kalabalık!`,`Orta geliyor!`]),1);break;case'thr':if(adv>50)SPK.say(R([`Güzel ara pası! ${q} koşuyor!`,`${p} gördü, ${q} hareketlendi!`]),1);break;case'cek':SPK.say(`Geri çıkardı, ${q}!`,1);break;
-  case'drb':if(adv>45)SPK.say(R([`${p} geçti rakibini!`,`Güzel çalım, ${p}!`,`${p} sıyrıldı!`]),1);break;case'ot':if(adv>55)SPK.say(`${p} ile ${q}, güzel verkaç!`,1);break;case'ovr':SPK.say(`${q} bindirdi!`,1);break;case'sw':SPK.say('Oyunun yönü değişti.',0);break;
-  case'tk':SPK.say(R([`${p} topu kaptı.`,`Temiz müdahale, ${p}.`]),0);break;case'co':SPK.say(`${T(e.s)} korner kazandı.`,1);break;case'go_co':SPK.say(`Korneri ${p} kullanıyor.`,1);break;case'go_fk':if(adv>58)SPK.say(`Topun başında ${p}.`,1);break;
-  case'foul':SPK.say(R(['Faul!','Hakem faul düdüğünü çaldı.',`${p} faul yaptı.`]),1);break;case'yc':SPK.say(`Sarı kart! ${p}.`,2);break;case'rd':SPK.say(`Kırmızı kart! ${p} oyundan atıldı! ${T(e.s)} on kişi!`,3);break;case'rd2':SPK.say(`İkinci sarıdan kırmızı! ${p} oyun dışı!`,3);break;case'ofs':SPK.say('Ofsayt bayrağı havada.',1);break;
-  case'pass':if(q&&adv>35)SPK.say(adv>70?R([`${q}.`,`${q}, ceza sahasına yakın.`,`${q}!`]):R([`${q}.`,`Top ${q} oyuncusunda.`,`${p}, ${q}.`]),0);break;case'car':if(adv>60)SPK.say(`${p} ilerliyor.`,0);break}}
+  case'goal':{const h=sh(),d=LV.sc[e.s]-LV.sc[1-e.s],k=h&&h.s==e.s?h.t:'';if(e.v)S('own',3);else{S('goal',3);S({pks:'goalp',fks:'goalf',shh:'goalh',shf:'goalu'}[k]||'goaln',3,1)}
+   S(d==0?'gle':d==1?'gl1':d>1?'glm':'glc',2,1);if(x.d>=85&&d<2)S('late',2,1);else if(!e.v&&x.q&&k!='pks')S('ast',1,1);break}
+  case'sht':case'shf':case'shh':case'fks':S(e.t,2);break;case'pks':S('pks',3);break;case'pk':S('pk',3);break;
+  case'save':{const h=sh();S(h&&h.t=='pks'?'savep':h&&h.v<9&&h.v>0?'hold':'save',h&&h.t=='pks'?3:2);break}case'post':S('post',3);break;
+  case'wide':S(e.v?'over':'wide',2);break;case'blk':S('blk',2);break;
+  case'crs':S(setBf(m,e)?'crsS':'crs',setBf(m,e)?2:1);break;case'thr':if(adv>50)S('thr',1);break;case'cek':case'ovr':S(e.t,1);break;case'sw':case'lng':S(e.t,0);break;
+  case'drb':if(adv>45)S('drb',1);break;case'ot':if(adv>50)S('ot',1);break;
+  case'tk':case'int':S('tk',0);break;case'clr':S('clr',0);break;
+  case'co':S('co',1);break;case'fk':if(adv>58)S('fk',1);break;case'foul':S('foul',1);break;case'th':S('th',0);break;case'gk':S('gk',0);break;
+  case'yc':S('yc',2);break;case'rd':S('rd',3);break;case'rd2':S('rd2',3);break;case'ofs':S('ofs',1);break;case'go_ko':S('go_ko',0);break;
+  /* top kimdeyse adı söylenir, kaleye yaklaştıkça ses yükselir */
+  case'pass':if(x.q)SPK.nameOnly(x.q,adv>76?2:0);break;case'car':if(adv>62)S('car',0);break}}
+/* her karede: duran topu kullanacak oyuncuyu vuruştan önce anar, şut öncesi heyecan verir, sessizlikte oyunun gidişini anlatır */
+function spkTick(m,f){const gs=LV.gs||(LV.gs=new Set()),L=m.log;let i=LV.gi||0;while(i<L.length&&L[i].k-1<f)i++;while(i>0&&L[i-1]&&L[i-1].k-1>=f)i--;LV.gi=i;let near=0;
+ for(let q=i;q<L.length&&L[q].k-1<f+34;q++){const e=L[q],go=/^go_(co|fk|pk)$/.test(e.t)||e.t=='pks';if(/^(sht|shf|shh|fks|pks|goal|pk|rd|rd2|crs)$/.test(e.t)&&e.k-1<f+14)near=1;
+  if(go&&!gs.has(e.k)&&!(e.t=='pks'&&gs.has('p'+e.s+Math.floor(e.k/600)))){gs.add(e.k);if(e.t=='go_pk'||e.t=='pks')gs.add('p'+e.s+Math.floor(e.k/600));const t=e.t.slice(3),cr=t=='fk'&&L.some(z=>z.t=='crs'&&z.s==e.s&&z.k>=e.k&&z.k<e.k+3);
+   if(!(t=='fk'&&!cr&&spkAdv(e.s,e.x)<58)){const p=spkN(e.p),pk=e.t=='go_pk'||e.t=='pks';lvSay(t=='co'?CM.co[0](p):pk?CM.pen[0](p):cr?`${p} serbest vuruşta topun başında, ceza sahasına ortalayacak.`:CM.fk[0](p),e.s,1);SPK.ev(pk?'pkw':cr?'go_fkc':e.t,spkX(e),pk?2:1)}near=1}
+  /* şuttan hemen önce */if(/^(sht|shf)$/.test(e.t)&&e.k-1<f+9&&e.k-1>f+3&&!gs.has('s'+e.k)){gs.add('s'+e.k);if(e.k%5<2)SPK.ev('pre',spkX(e),1)}}
+ const now=performance.now();if(SPK.cur>=0||near||now-SPK.lt<950||!SPK.can())return;
+ if(m.FS[f])return;/* oyun durmuşken akış cümlesi kurulmaz */
+ const s=m.FT[f],A=m.F[f],ax=spkAdv(s,A[44]),wd=Math.abs(A[45]-34),d=parseInt(meMin(m.FC[Math.min(m.FC.length-1,f)],LV.hh||1)),x={t:spkT(s),o:spkT(1-s),p:spkN(m.FO[f]),d};
+ LV.sf=(LV.sf||0)+1;if(now-(LV.st0||0)>24000){LV.st0=now;return SPK.ev('time',x,0)}
+ if(LV.sf%4==0){const z=LV.sc[0]+LV.sc[1]==0&&d>15,k=d>83&&Math.abs(LV.sc[0]-LV.sc[1])<2?'tl':z&&LV.sf%8==0?'t0':'t1';return SPK.ev(k,x,0)}
+ SPK.ev(ax<38?'back':wd>21&&ax>50?'wing':ax>72?'box':'mid',x,0)}
 /* menü müziği: kendi ürettiğimiz kısa döngü */
 const MUS={on:true,pl:0};try{MUS.on=localStorage.mus!='0'}catch(e){}
 function tone(nn,t,d,ty,v,lp){const c=AU.c,o=c.createOscillator(),g=c.createGain(),f=c.createBiquadFilter();o.type=ty;o.frequency.value=440*Math.pow(2,(nn-69)/12);f.type='lowpass';f.frequency.value=lp;
@@ -3464,7 +3506,7 @@ crs:[a=>`${lvEk(a,'g')} ortası ceza sahasına geliyor!`,a=>`${a} ortayı yaptı
 thr:[(a,b)=>`${a} savunma arkasına sarkıttı, ${b} koşuyor!`,(a,b)=>`Enfes bir ara pas! ${b} kaleciyle karşı karşıya kalabilir!`],
 lng:[(a,b)=>`${a} uzun topu gönderdi, ${b} havada mücadele ediyor.`,(a,b)=>`Derinlemesine uzun pas, top ${lvEk(b,'e')} doğru gidiyor.`],
 sht:[a=>`${a} vurdu!`,a=>`${a} şutunu çekti!`,a=>`${a} sert bir şut denedi!`],shf:[a=>`${a} ceza sahası dışından denedi!`,a=>`${a} uzaktan sert vurdu!`],shh:[a=>`${a} yükseldi, kafa vuruşu!`,a=>`${a} kafayı vurdu!`],
-plc:[a=>`${a} köşeyi gözüne kestirip vurdu!`,a=>`${a} topu yerleştirmeye çalıştı!`],chp:[a=>`${a} kalecinin üzerinden aşırtmayı denedi!`,a=>`${a} aşırtma vuruş yaptı!`],vol:[a=>`${a} topa gelişine vurdu!`,a=>`${a} havadaki topa röveşata dener gibi vurdu!`],tap:[a=>`${a} yakın mesafeden topu içeri itmek istedi!`,a=>`${a} önündeki topa boş kaleye doğru uzandı!`],cek:[(a,b)=>`${a} topu geri çekti, ${b} ceza yayında hazır bekliyor!`,(a,b)=>`Kenar çizgisine inen ${a} ceza sahasının dışına çekti, ${b} geliyor!`],ovr:[(a,b)=>`${b} arkadan bindirdi, ${a} topu önüne bıraktı!`,(a,b)=>`Harika bir bindirme! ${a} pası ${lvEk(b,'e')} gönderdi.`],bak:[(a,b)=>`${a} topu geriye, ${lvEk(b,'e')} verdi, oyun yeniden kuruluyor.`,(a,b)=>`Acele yok, ${a} topu ${lvEk(b,'e')} geri çekti.`],sw:[(a,b)=>`${a} oyunu çevirdi, uzun çapraz pas ${lvEk(b,'e')} gidiyor!`,(a,b)=>`Kanat değişikliği! ${a} topu karşı tarafta ${lvEk(b,'g')} buldu.`],
+plc:[a=>`${a} köşeyi gözüne kestirip vurdu!`,a=>`${a} topu yerleştirmeye çalıştı!`],chp:[a=>`${a} kalecinin üzerinden aşırtmayı denedi!`,a=>`${a} aşırtma vuruş yaptı!`],vol:[a=>`${a} topa gelişine vurdu!`,a=>`${a} havadaki topa röveşata dener gibi vurdu!`],tap:[a=>`${a} yakın mesafeden topu içeri itmek istedi!`,a=>`${a} önündeki topa boş kaleye doğru uzandı!`],cek:[(a,b)=>`${a} topu geri çekti, ${b} ceza yayında hazır bekliyor!`,(a,b)=>`Kenar çizgisine inen ${a} ceza sahasının dışına çekti, ${b} geliyor!`],ovr:[(a,b)=>`${b} arkadan bindirdi, ${a} topu önüne bıraktı!`,(a,b)=>`Harika bir bindirme! ${a} pası ${lvEk(b,'e')} gönderdi.`],bak:[(a,b)=>`${a} topu geriye, ${lvEk(b,'e')} verdi, oyun yeniden kuruluyor.`,(a,b)=>`Acele yok, ${a} topu ${lvEk(b,'e')} geri çekti.`],sw:[(a,b)=>`${a} oyunu çevirdi, uzun çapraz pas ${lvEk(b,'e')} gidiyor!`,(a,b)=>`Kanat değişikliği! ${a} topu karşı tarafta ${b} ile buluşturdu.`],
 g:[a=>`GOOOL! ${a} ağları buldu!`,a=>`${a} topu köşeye bıraktı, kaleci çaresiz! GOL!`,a=>`Kalecinin çaresiz kaldığı bir vuruş, ${a} golü attı!`,a=>`${a} affetmedi, top ağlarda!`,a=>`Harika bir bitiriş! GOL, ${a}!`],
 sv:[k=>`Kaleci ${k} müthiş kurtardı!`,k=>`${k} topu çeldi, tehlike savuşturuldu.`,k=>`${k} ayaklarıyla geri çevirdi!`],
 off:[()=>'Top auta gitti.',()=>'Üstten dışarı! Büyük fırsat kaçtı.',()=>'Direğin hemen yanından dışarı!'],post:[()=>'DİREK! Top direkten döndü, inanılmaz şanssızlık!'],
@@ -3483,7 +3525,7 @@ const DT=1/30,lvD=()=>L.cfg.mode=='test'?{cd:4,h:22,ht:10}:{cd:30,h:150,ht:60};
 function lvKits(A,B){const rgb=q=>{const k=document.createElement('canvas').getContext('2d');k.fillStyle=q;const v=k.fillStyle;return v[0]=='#'?[1,3,5].map(i=>parseInt(v.substr(i,2),16)):v.match(/\d+/g).slice(0,3).map(Number)},ds=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2]),a=col(A.c1),b=col(B.c1),b2=col(B.c2);return[a,ds(rgb(a),rgb(b))<120?(ds(rgb(a),rgb(b2))<120?'#e8e8e8':b2):b]}
 const lvInk=h=>{const n=parseInt(col(h).slice(1),16);return .299*(n>>16)+.587*(n>>8&255)+.114*(n&255)>150?'#111':'#fff'};
 function lvRen(){const e=$('#lvc');if(!e)return;e.textContent=LV.cm[0]||'';e.style.background=LV.kb[LV.cs||0];const q=$('#l3c');if(q){q.textContent=e.textContent;q.style.background=e.style.background}}
-function lvSay(t,s,q){/* q: spiker bu satırı ayrıca okumasın (olayın kendi cümlesi var) */if(!q&&!/°C/.test(t))SPK.say(t,/sona erdi|VAR|İPTAL|sakat|yerde kaldı|kart|başladı/i.test(t)?2:1,/sona erdi/.test(t)?1:0);LV.cm.unshift(t);LV.cs=s??LV.cs??0;LV.cm.length=Math.min(LV.cm.length,4);lvRen()}
+function lvSay(t,s,k,x,pr){/* k: spikerin bu olay için söyleyeceği cümle (yoksa yalnızca yazı) */if(typeof k=='string')SPK.ev(k,x||{t:s!=null&&LV.TM[s]?LV.TM[s].name:'',o:s!=null&&LV.TM[1-s]?LV.TM[1-s].name:''},pr??1,1);LV.cm.unshift(t);LV.cs=s??LV.cs??0;LV.cm.length=Math.min(LV.cm.length,4);lvRen()}
 function lvHtOn(){if(!LV.rep&&LV.own&&!LV.fr)$('#lvh').style.display='block'}
 function lvBack(){LV.hid=0;if(M3.wf)M3.full(1);$('#lvm').classList.remove('on');$('#lv').classList.add('on')}
 function lvTac(){M3.wf=M3.f;M3.full(0);hubModalsOff();LV.hid=1;$('#lv').classList.remove('on');$('#lvm').classList.add('on');V.s='hub';V.tab='taktik';render();scrollTo(0,0)}
@@ -3569,9 +3611,16 @@ function meSched0(m,f0,f1,B,end){const m3=!!LV.m3&&end!==2,SPD=m3?1.5:LVS;
   return sg;
 }
 /* sahne açılışı: hücumun nasıl başladığını anlat */
-function meIntro(m,f){if(!m.F[f])return '';const s=m.FT[f],x=m.F[f][44],y=m.F[f][45],a=m.dir0?0:0,h=f>=(m.HS[1]||1e9)?2:1,d=(s==0)==(h==1)?1:-1,ax=d>0?x:105-x,t=LV.TM[s].name;
-  const won=m.log.find(e=>e.t=='won'&&e.s==s&&e.k-1<=f&&e.k-1>f-40);
-  if(won&&ax>40)return IN.kontra(t);if(ax<35)return`${t} oyunu geriden, sabırla kuruyor.`;if(Math.abs(y-34)>20)return IN.kanat(t);if(ax>70)return IN.dar(t);return IN.orta(t)}
+function meIntro(m,f){if(!m.F[f])return null;const L=m.log,h=f>=(m.HS[1]||1e9)?2:1;
+  /* oyun durmuşsa ya da duran top yeni kullanıldıysa sahne o duran topla anlatılır */
+  const nx=m.FS[f]?L.find(e=>e.k-1>=f&&e.k-1<f+900&&/^go_/.test(e.t)):null,pv=L.filter(e=>/^go_/.test(e.t)&&e.k-1<f&&e.k-1>f-14).pop(),g=nx||pv;
+  if(g){const t=LV.TM[g.s].name,p=lvSn(LV.nm0[g.p]||''),cr=L.some(z=>z.t=='crs'&&z.s==g.s&&z.k>=g.k&&z.k<g.k+3),X=spkX(g);
+    switch(g.t){case'go_co':return[`${t} köşe vuruşu kullanıyor.`,'co',X,g.s];case'go_fk':return[cr?`${t} serbest vuruş kazandı, top ceza sahasına ortalanacak.`:`${t} serbest vuruş kullanacak.`,'fk',X,g.s];case'go_pk':return[`${t} penaltı kullanacak!`,'pkw',X,g.s];
+      case'go_th':return[`${t} taç atışı kullanıyor.`,'th',X,g.s];case'go_gk':return[`${t} kale vuruşuyla oyunu başlatıyor.`,'gk',X,g.s];case'go_ko':return[`${t} santrayla oyunu başlatıyor.`,'go_ko',X,g.s];default:return[`${t} oyunu yeniden başlatıyor.`,'',X,g.s]}}
+  if(m.FS[f])return null;
+  const s=m.FT[f],x=m.F[f][44],y=m.F[f][45],d=(s==0)==(h==1)?1:-1,ax=d>0?x:105-x,t=LV.TM[s].name,X={t,o:LV.TM[1-s].name},won=L.find(e=>e.t=='won'&&e.s==s&&e.k-1<=f&&e.k-1>f-40);
+  if(won&&ax>40&&ax<75)return[IN.kontra(t),'cnt',X,s];if(ax<35)return[`${t} oyunu geriden, sabırla kuruyor.`,'back',X,s];
+  /* kanat: yalnızca oyun sürerken ve top gerçekten çizgiye yakınken */if(Math.abs(y-34)>20&&ax>45)return[IN.kanat(t),'wing',X,s];if(ax>70)return[IN.dar(t),'box',X,s];return[IN.orta(t),'mid',X,s]}
 /* gerçek zamandan (yarı başından saniye) kare konumuna */
 function mePos(sg,w){if(!sg.length)return{f:0,k:'pl'};let s=sg[sg.length-1];for(const z of sg)if(w<z.r1){s=z;break}
   const u=Math.min(1,Math.max(0,(w-s.r0)/Math.max(.001,s.r1-s.r0)));return{f:s.a+(s.b-s.a)*u,k:s.k,u,s}}
@@ -3621,7 +3670,7 @@ function meDraw(c,W,H,m,fa,fb,u,O){
 function meTalk(m,e,O){
   const N=i=>i>=0?lvSn(O.nm0[i]||''):'',T=s=>LV.TM?LV.TM[s].name:'',Z=(k,...a)=>{const l=CM[k];return l?l[Math.abs(e.k*7+e.p*3)%l.length](...a):''},p=N(e.p),q=N(e.q);
   switch(e.t){
-    case'pass':return(e.k%3)?null:Z('pas',p,q);case'thr':return Z('thr',p,q);case'lng':return Z('lng',p,q);case'crs':return Z('crs',p);case'car':return Z('car',p);
+    case'pass':return(e.k%3)?null:Z('pas',p,q);case'thr':return Z('thr',p,q);case'lng':return Z('lng',p,q);case'crs':{const g=setBf(m,e);return g?(g.t=='go_co'?`${p} korneri kullandı, top ceza sahasına geliyor!`:`${p} serbest vuruşu ceza sahasına ortaladı!`):Z('crs',p)}case'car':return Z('car',p);
     case'drb':return Z('drb',p,q);case'tk':case'int':return Z('lost',p);case'sht':return Z('sht',p);case'shf':return Z('shf',p);case'shh':return Z('shh',p);
     case'fks':return`${p} serbest vuruşu doğrudan kaleye gönderdi!`;case'pks':return Z('pen',p);case'pk':return IN.pen(T(e.s));
     case'save':return Z('sv',p);case'blk':return Z('blk',p);case'post':return CM.post[0]();case'wide':return e.v?CM.off[1]():CM.off[e.k%2?0:2]();
@@ -3641,7 +3690,7 @@ function ijRun(P,now){if(P.k!='hd'){if(LV.ij)ijHide();return}
     {const d=[];for(let i=0;i<22;i++)if(i!=e.p&&i%11&&A[i*2]===A[i*2])d.push([Math.hypot(A[i*2]-A[e.p*2],A[i*2+1]-A[e.p*2+1]),i]);d.sort((a,b)=>a[0]-b[0]);const mt=d.filter(z=>(z[1]>10)==(e.p>10)&&z[0]<28).slice(0,2),op=d.filter(z=>(z[1]>10)!=(e.p>10)&&z[0]<18).slice(0,1),sd=A[e.p*2+1]<34?1:-1;LV.ij.nr=[...mt,...op].map((z,q)=>({i:z[1],x:A[e.p*2]+[-3.6,3.6,0][q],y:A[e.p*2+1]+sd*[3.2,3.2,4.6][q]}))}
     if(LV.ijk!=k){LV.ijk=k;if(t<3){snd('whistle');LV.fx={t:'SAKATLIK',a:.8}}}}
   const J=LV.ij;J.e=e;J.q=P.u;J.t=t;J.dec=P.s.hd*IJD/IJH;J.nm=nm;
-  const st=P.u<.2?1:P.u<.55?2:P.u<.88?3:4;if(st!=J.st){J.st=st;lvSay(['',`🚑 ${nm} yerde kaldı! Oyun durdu, sağlık ekibi sahaya giriyor.`,`🩺 Sağlık ekibi ${nm} ile ilgileniyor.`,`🚑 ${nm} sedyeyle saha kenarına taşınıyor.`,`🔁 Sakatlık molası bitiyor, oyun birazdan başlayacak.`][st],e.s)}
+  const st=P.u<.2?1:P.u<.55?2:P.u<.88?3:4;if(st!=J.st){J.st=st;lvSay(['',`🚑 ${nm} yerde kaldı! Oyun durdu, sağlık ekibi sahaya giriyor.`,`🩺 Sağlık ekibi ${nm} ile ilgileniyor.`,`🚑 ${nm} sedyeyle saha kenarına taşınıyor.`,`🔁 Sakatlık molası bitiyor, oyun birazdan başlayacak.`][st],e.s,['','inj','','inj2','inj3'][st]||1,{p:nm})}
   ijPanel()}
 function ijPanel(){const J=LV.ij,e=J.e;if(!ijMine(e)||!e.cd||!e.cd.length||J.t>=J.dec){const x=$('#ijp');if(x)x.classList.remove('on');return}
   let x=$('#ijp');if(!x){x=document.createElement('div');x.id='ijp'}
@@ -3684,7 +3733,7 @@ function live(n,i,rep,FX){if(LV.on)return;hubModalsOff();const src=FX?null:rep?(
   if(!x||!x.in){if(rep&&!FX)return openM(n,i);return}
   if(mvNew(x)){try{updCheck()}catch(e){}return toast('Bu maç oyunun yeni sürümüyle hazırlandı. İzlemek için sayfayı yenile')}
   const A=FX?FX.A:T[x.h],B=FX?FX.B:T[x.a],d=lvD(),D=rep?{cd:0,h:Math.max(d.h,60),ht:4}:d;
-  Object.assign(LV,{on:1,m3:M3.want()?1:0,P:null,w3:0,TM:[A,B],n,i,x,rep:rep?1:0,fr:FX?1:0,cpc:FX&&(n>-900||FX.k=='fm')&&!rep?1:0,fk:FX?FX.k:-1,D,K:rep?0:(FX?FX.K:slots()[n])+D.cd*1000,w:rep&&M3.want()?-8:0,ph:0,fin:0,fx:null,hid:0,go:0,cm:[],sp:1,l:0,big:null,own:(!FX||((n>-900||FX.k=='fm')&&!rep))&&(x.h==pid||x.a==pid),lk:-1,pvx:null,spw:0,spr:null,ij:null,ijk:null,ijf:null,sc:[0,0],hd:[],m:null,sg:[[],[]],H2:0});
+  Object.assign(LV,{on:1,m3:M3.want()?1:0,P:null,w3:0,TM:[A,B],n,i,x,rep:rep?1:0,fr:FX?1:0,cpc:FX&&(n>-900||FX.k=='fm')&&!rep?1:0,fk:FX?FX.k:-1,D,K:rep?0:(FX?FX.K:slots()[n])+D.cd*1000,w:rep&&M3.want()?-8:0,ph:0,fin:0,fx:null,hid:0,go:0,cm:[],sp:1,l:0,big:null,own:(!FX||((n>-900||FX.k=='fm')&&!rep))&&(x.h==pid||x.a==pid),lk:-1,pvx:null,spw:0,gs:null,gi:0,sf:0,st0:0,spr:null,ij:null,ijk:null,ijf:null,sc:[0,0],hd:[],m:null,sg:[[],[]],H2:0});
   LV.sd=code+'|'+n+'_'+i;LV.kc=lvKits(A,B);LV.kb=LV.kc.map(k=>`color-mix(in srgb,${k} 62%,#000)`);LV.ink=LV.kc.map(lvInk);LV.cd3=tAbbr(A.name,B.name);
   const I1=lvIn(x,1);LV.no=lvNums(I1);LV.nm0=[...I1[0].pl,...I1[1].pl].map(p=>p.n);
   /* ilk yarıyı kaydederek simüle et (sonuçla birebir aynı) */
@@ -3707,14 +3756,14 @@ function lvLoop(now){if(!LV.on)return;const dt=Math.min(.1,(now-(LV.l||now))/100
   if(LV.H2&&!LV.rep&&!LV.fr&&R[LV.n]&&R[LV.n].m[LV.i]&&lvXk()!=LV.xk){LV.xk=lvXk();LV.x=R[LV.n].m[LV.i];lvResim();m=LV.m}
   /* açılışta gösterilen hazırlık kaydı lig kaydından farklıysa hemen lig kaydına geç */
   if(!LV.rep&&!LV.fr&&!LV.H2){const q=R[LV.n]||PV[LV.n],y=q&&q.m[LV.i];if(y&&y.in&&y!==LV.pvx){LV.pvx=y;if(lvSig(y)!==lvSig(LV.x)&&!mvNew(y)){lvSwap(y);m=LV.m}}}
-  let h=0,wh=0;LV.w3=w;if(w<0&&w>-24&&!LV.spw){LV.spw=1;const x=LV.m&&LV.m.wx;SPK.say(`${LV.TM[0].name}, ${LV.TM[1].name} maçı için sahadayız.${x?` Hava ${WXN[x.w].toLocaleLowerCase('tr')}, ${x.tc} derece.`:''} Takımlar hazır, birazdan başlıyoruz.`,1)}
+  let h=0,wh=0;LV.w3=w;if(w<0&&w>-24&&!LV.spw){LV.spw=1;const x=LV.m&&LV.m.wx;0;if(SPK.can())SPK.ev('hi',{t:LV.TM[0].name,o:LV.TM[1].name},1);else if(SPK.st==1)LV.spw=0}
   if(w<0){LV.big=['MAÇ BAŞLIYOR',String(Math.ceil(-w)),LV.TM[0].name+' - '+LV.TM[1].name];h=1;wh=0}
-  else{LV.big=null;if(!LV.go){LV.go=1;snd('whistle');lvSay(CM.ko[0](LV.TM[0].name,LV.TM[1].name),0);wxSay()}
+  else{LV.big=null;if(!LV.go){LV.go=1;snd('whistle');lvSay(CM.ko[0](LV.TM[0].name,LV.TM[1].name),0,'ko');LV.st0=performance.now();wxSay()}
     if(w<D.h){h=1;wh=w}
     else if(w<D.h+D.ht||(!LV.H2&&!(LV.rep||LV.fr||R[LV.n])&&w<D.h+D.ht+8)){h=1;wh=D.h;
-      if(!LV.ph){LV.ph=1;snd('whistle');lvSay(`İlk yarı sona erdi. Skor ${LV.sc[0]}–${LV.sc[1]}.`);lvHtOn()}
+      if(!LV.ph){LV.ph=1;snd('whistle');lvSay(`İlk yarı sona erdi. Skor ${LV.sc[0]}–${LV.sc[1]}.`,0,'ht');lvHtOn()}
       const k=Math.max(0,Math.ceil(D.h+D.ht-w)),ts=Math.floor(k/60)+':'+String(k%60).padStart(2,'0');LV.big=['DEVRE ARASI',ts,LV.own&&!LV.rep&&!LV.fr?'Taktik ve değişiklik süresi':''];if(LV.hid)$('#lvm span').innerHTML='⏱ Devre arası <b>'+ts+'</b>'}
-    else{if(!LV.H2){lvH2();m=LV.m;snd('whistle');lvSay('İkinci yarı başladı!')}LV.ph=2;h=2;wh=Math.min(D.h,w-D.h-D.ht)}}
+    else{if(!LV.H2){lvH2();m=LV.m;snd('whistle');lvSay('İkinci yarı başladı!',0,'ko2')}LV.ph=2;h=2;wh=Math.min(D.h,w-D.h-D.ht)}}
   if(LV.hid&&h&&!(LV.ph==1&&h==1&&w>=D.h)){const e=$('#lvm span');if(e)e.innerHTML='⚽ Maç sürüyor <b>'+meMin(LX.clk||0,h)+'</b>'}
   const sg=LV.sg[h-1];if(sg&&sg.length){
     const P=LV.P=mePos(sg,wh),fi=Math.floor(P.f),fr=P.f-fi;
@@ -3722,24 +3771,25 @@ function lvLoop(now){if(!LV.on)return;const dt=Math.min(.1,(now-(LV.l||now))/100
     LV.cut=null;
     if(P.k=='ff'){const s0=P.s;LV.cut={u:P.u,c0:m.FC[s0.a],c1:m.FC[Math.min(m.FC.length-1,s0.b)],h};if(P.u<.5){fa=s0.a;fb=s0.a}else{fa=s0.b;fb=s0.b}u=0}
     /* olaylar: oynatılan aralıktaki her şey anlatılır, skor güncellenir */
-    ijRun(P,now);if(P.k=='rp'&&LV.spr!==P.s){LV.spr=P.s;const g=m.log.find(e=>e.t=='goal'&&e.k-1==P.s.g);if(g)SPK.say(g.k%2?'Bir daha izleyelim.':`Tekrarda ${lvSn(LV.nm0[g.p]||'')}. Güzel vuruş.`,1,1)}const cur=Math.floor(P.f);
+    ijRun(P,now);if(P.k=='rp'&&LV.spr!==P.s){LV.spr=P.s;const g=m.log.find(e=>e.t=='goal'&&e.k-1==P.s.g);if(g)SPK.ev('rp',spkX(g),1,1)}const cur=Math.floor(P.f);
     if(cur>LV.lk){const big=cur-LV.lk>300;m.log.forEach(e=>{const f=e.k-1;if(f<=LV.lk||f>cur)return;
-      if(e.t=='sub'){LV.nm0[e.p]=e.n;LV.no[e.s][e.p%11]=LV.no[e.s].includes(12+LV.nsb[e.s])?30+LV.nsb[e.s]:12+LV.nsb[e.s];LV.nsb[e.s]++;if(!big)lvSay(`🔁 Oyuncu değişikliği: ${lvSn(e.n)} oyuna girdi, ${e.ij?'sakatlanan ':''}${lvSn(e.o)} çıktı.`,e.s)}
-      if(e.t=='prt'){LV.pr={j:e.p,u:e.c+3.4};if(!big)lvSay(`😤 ${lvSn(LV.nm0[e.p]||'')} karara itiraz ediyor, hakemin yanına gitti.`,e.s)}
-      if(e.t=='dsy'&&!big)lvSay(`🟨 Hakem itirazları yüzünden ${lvSn(LV.nm0[e.p]||'')} oyuncusuna sarı kart gösterdi.`,e.s);
+      if(e.t=='sub'){LV.nm0[e.p]=e.n;LV.no[e.s][e.p%11]=LV.no[e.s].includes(12+LV.nsb[e.s])?30+LV.nsb[e.s]:12+LV.nsb[e.s];LV.nsb[e.s]++;if(!big)lvSay(`🔁 Oyuncu değişikliği: ${lvSn(e.n)} oyuna girdi, ${e.ij?'sakatlanan ':''}${lvSn(e.o)} çıktı.`,e.s,'sub',{p:lvSn(e.n),t:LV.TM[e.s].name})}
+      if(e.t=='prt'){LV.pr={j:e.p,u:e.c+3.4};if(!big)lvSay(`😤 ${lvSn(LV.nm0[e.p]||'')} karara itiraz ediyor, hakemin yanına gitti.`,e.s,LV.sf%2?'prt':null,spkX(e),0)}
+      if(e.t=='dsy'&&!big)lvSay(`🟨 Hakem itirazları yüzünden ${lvSn(LV.nm0[e.p]||'')} oyuncusuna sarı kart gösterdi.`,e.s,'dsy',spkX(e));
       if(e.t=='ofs'||e.t=='ofl'||e.t=='ofg'){LV.fl={a:(e.s==0)==(h==1)?1:2,u:e.c+2.6};if(P.k=='pl'&&!big&&e.t!='ofs')LV.fx={t:e.t=='ofg'?'GOL İPTAL':'OFSAYT',a:0}}
-      if(e.t=='ofl'&&!big){snd('whistle');lvSay(`🚩 Yan hakem bayrağı kaldırdı! ${lvSn(LV.nm0[e.p]||'')} ofsayt pozisyonundaydı, atak iptal edildi.`,e.s)}
-      if(e.t=='ofg'&&!big){snd('whistle');lvSay(`🚩 Top ağlarda ama yan hakemin bayrağı havada! ${lvSn(LV.nm0[e.p]||'')} ofsayttaydı, GOL İPTAL!`,e.s)}
+      if(e.t=='ofl'&&!big){snd('whistle');lvSay(`🚩 Yan hakem bayrağı kaldırdı! ${lvSn(LV.nm0[e.p]||'')} ofsayt pozisyonundaydı, atak iptal edildi.`,e.s,'ofl',null,2)}
+      if(e.t=='ofg'&&!big){snd('whistle');lvSay(`🚩 Top ağlarda ama yan hakemin bayrağı havada! ${lvSn(LV.nm0[e.p]||'')} ofsayttaydı, GOL İPTAL!`,e.s,'ofg',null,3)}
       if(e.t=='var'){const nm=lvSn(LV.nm0[e.p]||''),tp=['','Olası ofsayt','Penaltı pozisyonu','Kırmızı kart','Gol öncesi faul kontrolü'][e.q]||'',rs=e.v?(e.q==2?'PENALTI GEÇERLİ':e.q==3?'KIRMIZI KART GEÇERLİ':'GOL GEÇERLİ'):(e.q==1?'GOL İPTAL':e.q==2?'PENALTI İPTAL':'KART SARIYA ÇEVRİLDİ');
         if(!big){LV.vr={t0:now,tp,rs,ok:e.v};if(e.v==0&&e.q==1)LV.fl={a:(e.s==0)==(h==1)?1:2,u:e.c+40};
-          lvSay(`📺 VAR devrede! ${tp} inceleniyor${e.q>=2?', hakem pozisyonu monitörde izliyor':''}…`,e.s);
-          setTimeout(()=>{if(LV.on)lvSay(e.v?`✅ VAR kararı: ${rs.toLowerCase()}, saha kararı değişmedi.`:`❌ VAR kararı: ${rs.toLowerCase()}!${e.q==1?' '+nm+' kıl payı ofsayttaydı.':e.q==2?' Temas ceza sahasının dışında.':''}`,e.s)},2600)}}
+          lvSay(`📺 VAR devrede! ${tp} inceleniyor${e.q>=2?', hakem pozisyonu monitörde izliyor':''}…`,e.s,'var');
+          setTimeout(()=>{if(LV.on)lvSay(e.v?`✅ VAR kararı: ${rs.toLowerCase()}, saha kararı değişmedi.`:`❌ VAR kararı: ${rs.toLowerCase()}!${e.q==1?' '+nm+' kıl payı ofsayttaydı.':e.q==2?' Temas ceza sahasının dışında.':''}`,e.s,e.v?'varok':'varno',null,2)},2600)}}
       if(e.t=='goal'){LV.sc[e.s]++;if(P.k=='pl'&&!big){LV.fx={t:'GOL!',a:0};snd('goal')}}
       if(P.k=='pl'&&!big)crEvent(e);if(P.k=='pl'&&!big)try{sfxEv(e)}catch(_){}
       if(e.t=='yc'||e.t=='rd'||e.t=='rd2'){if(P.k=='pl'&&!big)LV.fx={t:e.t=='yc'?'SARI KART':'KIRMIZI KART',a:0}}
-      if(e.t=='ft'&&!LV.fin){LV.fin=1;big||snd('whistle');lvSay(`Maç sona erdi! ${LV.TM[0].name} ${LV.sc[0]}–${LV.sc[1]} ${LV.TM[1].name}.`);$('#lvb').innerHTML=`<button class="btn" onclick="lvX(1)">📊 Maç özeti ve istatistikler</button><button class="btn ghost" onclick="lvX()">Kapat</button>`;return}
-      if(P.k=='pl'||e.t=='goal'){try{if(!big)spkEv(m,e)}catch(_){}const t=meTalk(m,e,LV);if(t&&(e.t!='pass'||now-(LV.lt||0)>1400)){LV.lt=now;lvSay(t,e.s,1)}}});
-      if(P.k=='pl'&&LV.lpl!==P.s){LV.lpl=P.s;if(!P.s.nx&&P.s.a>(h==2?m.HS[1]:0)+5&&!big&&P.s.a!==LV.ijf){const t=meIntro(m,P.s.a);if(t)lvSay(t,m.FT[P.s.a])}}
+      if(e.t=='ft'&&!LV.fin){LV.fin=1;big||snd('whistle');lvSay(`Maç sona erdi! ${LV.TM[0].name} ${LV.sc[0]}–${LV.sc[1]} ${LV.TM[1].name}.`,0,'ft',null,3);SPK.ev(LV.sc[0]==LV.sc[1]?'ftd':'ftw',{t:LV.TM[LV.sc[0]>LV.sc[1]?0:1].name},2,1);$('#lvb').innerHTML=`<button class="btn" onclick="lvX(1)">📊 Maç özeti ve istatistikler</button><button class="btn ghost" onclick="lvX()">Kapat</button>`;return}
+      if(P.k=='pl'||e.t=='goal'){try{if(!big)spkEv(m,e)}catch(_){}const t=LV.gs&&LV.gs.has(e.k)?null:meTalk(m,e,LV);if(t&&(e.t!='pass'||now-(LV.lt||0)>1400)){LV.lt=now;lvSay(t,e.s,1)}}});
+      if(P.k=='pl'&&LV.lpl!==P.s){LV.lpl=P.s;if(!P.s.nx&&P.s.a>(h==2?m.HS[1]:0)+5&&!big&&P.s.a!==LV.ijf){const t=meIntro(m,P.s.a);if(t){lvSay(t[0],t[3]);if(t[1])SPK.ev(t[1],t[2],1)}}}
+      if(P.k=='pl'&&!big)try{spkTick(m,cur)}catch(q){console.error(q)}
       try{lxStep(cur)}catch(e){console.error(e)}LV.lk=cur}
     LV.fa=fa;LV.fb=fb;LV.u=u;LV.own0=P.k=='pl'?m.FO[fi]:-1;LV.clk=LV.cut?LV.cut.c0+(LV.cut.c1-LV.cut.c0)*Math.min(1,Math.max(0,(LV.cut.u-.25)/.5)):m.FC[Math.min(m.FC.length-1,fi)];LV.hh=h}try{sfxTick()}catch(_){}
   if(LV.fx)LV.fx.a+=dt;crTick(dt*(LV.rep?LV.sp||1:1),!LV.cut&&!LV.big&&LV.go&&!LV.fin);
@@ -3867,8 +3917,9 @@ function chemCard(t,xs){const c=chemOf(t,xs),col=c.v>=75?'var(--g)':c.v>=55?'#ff
 function capCard(){const t=my();if(!t||!L||L.status!='play')return'';const n=txRecent(t);if(n<6)return'';const cp=t.sp&&P[t.sp.cap]?P[t.sp.cap]:(xi(t)[0]||{}).p;const nm=cp&&cp.n?sn(cp.n):'Kaptan';
  return`<div class="card" style="border-color:#ff8a7a"><b>🗣️ Kaptan ${esc(nm)}</b><p class="small" style="margin:6px 0 0">“Hocam, son maçtan beri ${n} oyuncu gelip gitti. Soyunma odasında kimse kimseyi tanımıyor, takımın havası bozuldu. Biraz istikrar lazım, bu kadroya güvenelim.”</p><p class="mut small" style="margin:6px 0 0">Kadro uyumu ve oyuncu moralleri düşük. Bir sonraki lig maçından sonra toparlanır.</p></div>`}
 /* ===== SÜRÜM KONTROLÜ: herkes aynı sürümde olmalı (sonuçları lobi kurucusunun cihazı hesaplar) ===== */
-const APPV=20261222.08;
+const APPV=20261222.09;
 const UPDN=[
+ {v:20261222.09,d:'22 Aralık',n:['Yeni erkek spiker: gerçek maç gibi heyecanlı anlatım, oyuncu adları, uzun gol haykırışı','Korner, serbest vuruş ve taç gibi duran toplarda anlatım artık doğru','Kaleci dalışları yenilendi: sıçrama, topa uzanma, yere düşme ve ayağa kalkma gerçekçi, havada asılı kalmıyor']},
  {v:20261222.08,d:'22 Aralık',n:['Taktikte penaltı, serbest vuruş ve korner için en iyi 5 oyuncu puanlarıyla sıralanıyor']},
  {v:20261222.07,d:'22 Aralık',n:['Sana gelen transfer teklifleri artık ana sayfadaki bildirimlerde de görünüyor','Teklif mesajı daha uzun kalıyor, dokununca teklif açılıyor','Sayfa açılırken bazı tekliflerin kaybolması düzeltildi']},
  {v:20261222.06,d:'22 Aralık',n:['Canlı maçta skorun birden değişmesi düzeltildi: herkes baştan sona aynı maçı izliyor','Uzatmada verilen penaltı kullanılmadan devre artık bitmiyor']},
