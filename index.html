@@ -2389,10 +2389,12 @@ function botAI(t,o){if(!t||!o||!t.bot)return t;try{const d=xiAvg(t)-xiAvg(o),of=
  else if(d>=4)tac={f:'4-3-3',m:2,p:2,t:2,l:2};else if(d>=1.5)tac={f:'4-2-3-1',m:2,p:2,t:1,l:1};
  else tac={f:F[of]&&F[of][1]>=5?'4-1-4-1':['3-5-2','5-3-2','3-4-3'].includes(of)?'4-3-3':'4-2-3-1',m:1,p:1,t:1,l:1};
  return{...t,tac:{...t.tac,...tac},lu:null,rl:{},pi:{}}}catch(e){console.error(e);return t}}
-/* uzun maraton: her 2 maçta bir bot takımlar transfer yapar; en güçlü menajer takımının gerisindeyse bütçe desteği alır */
+/* uzun maraton: her 2 maçta bir bot takımlar transfer yapar; en güçlü menajer takımının gerisindeyse bütçe desteği alır.
+   Puan durumunda botlar arasında ilk 5'te olanlar destek almaz: yalnızca kendi bütçeleriyle transfer yapar */
+const botTop=()=>{const x={};table().forEach(z=>x[z.id]=z.pts);return new Set(Object.values(T).filter(t=>t&&t.bot).sort((a,b)=>(x[b.id]||0)-(x[a.id]||0)||xiAvg(b)-xiAvg(a)).slice(0,5).map(t=>t.id))};
 function botMid(){if(!L||!L.cfg.mar||L.status!='play'||!(solo||isAuth()))return;const s=L.sn||0,w=Object.keys(RV()).length,key=s*1000+w;if(!w)return;
- const best=Math.max(0,...Object.values(T).filter(t=>t&&!t.bot).map(xiAvg));
- Object.keys(T).forEach(id=>{const t=T[id];if(!t||!t.bot||key-(t.mw||0)<2)return;try{const gap=best-xiAvg(t),news=[],bud=r1((t.bud||0)+(gap>1?Math.min(12,gap*3):0)),r=botBuy({...t,bud},s,news),ct={...(t.ct||{})};
+ const best=Math.max(0,...Object.values(T).filter(t=>t&&!t.bot).map(xiAvg)),top=botTop();
+ Object.keys(T).forEach(id=>{const t=T[id];if(!t||!t.bot||key-(t.mw||0)<2)return;try{const gap=best-xiAvg(t),news=[],bud=r1((t.bud||0)+(gap>1&&!top.has(id)?Math.min(12,gap*3):0)),r=botBuy({...t,bud},s,news),ct={...(t.ct||{})};
   r.sq.forEach(i=>{if(ct[i]==null)ct[i]=s+1+hs(code+'ctm'+i)%3});const nt={...t,sq:r.sq,bud:r.bud,ct,lu:null,mw:key};T={...T,[id]:nt};putT(id,nt);news.forEach(x=>txLog(x))}catch(e){console.error(e)}})}
 function visTick(){if(!L||L.status!='play'||!L.fx||!L.fx.length)return;nextSeason();if(poolGrow()&&V.s=='hub')render();botMid();payout();cupPay();seasonEnd();homePay();const sl=slots(),now=Date.now(),k=sl.filter((_,i)=>now>=mEnd(sl,i)).length+'|'+sl.filter(t=>t<=now).length+'|'+(L.pf?Object.keys(CP).filter(j=>now>=frT(+j)+mDur()*1000).length:0)+'|'+Object.values(CU).filter(c=>cupDone(c.s,c.d)).length;if(k===V.vk)return;const f=V.vk==null;V.vk=k;if(f)return;applyProg();if(V.s=='hub')render();champ()}
 const fxs=n=>L.fx[n].split('|').map(s=>s.split(':'));
@@ -3980,8 +3982,9 @@ function chemCard(t,xs){const c=chemOf(t,xs),col=c.v>=75?'var(--g)':c.v>=55?'#ff
 function capCard(){const t=my();if(!t||!L||L.status!='play')return'';const n=txRecent(t);if(n<6)return'';const cp=t.sp&&P[t.sp.cap]?P[t.sp.cap]:(xi(t)[0]||{}).p;const nm=cp&&cp.n?sn(cp.n):'Kaptan';
  return`<div class="card" style="border-color:#ff8a7a"><b>🗣️ Kaptan ${esc(nm)}</b><p class="small" style="margin:6px 0 0">“Hocam, son maçtan beri ${n} oyuncu gelip gitti. Soyunma odasında kimse kimseyi tanımıyor, takımın havası bozuldu. Biraz istikrar lazım, bu kadroya güvenelim.”</p><p class="mut small" style="margin:6px 0 0">Kadro uyumu ve oyuncu moralleri düşük. Bir sonraki lig maçından sonra toparlanır.</p></div>`}
 /* ===== SÜRÜM KONTROLÜ: herkes aynı sürümde olmalı (sonuçları lobi kurucusunun cihazı hesaplar) ===== */
-const APPV=20261222.12;
+const APPV=20261222.13;
 const UPDN=[
+ {v:20261222.13,d:'22 Aralık',n:['Ligde en iyi durumdaki 5 bot takım artık ek transfer bütçesi almıyor']},
  {v:20261222.12,d:'22 Aralık',n:['Maç artık küçük ekranda başlıyor, yan ekran için “Yan izle” düğmesine dokun']},
  {v:20261222.11,d:'22 Aralık',n:['Canlı maçta herkes aynı saniyede aynı dakikayı ve aynı skoru görüyor; skor sonradan değişmiyor','Devre arası değişiklikleri ikinci yarıdan 8 saniye önce kilitleniyor ve ikinci yarı herkeste bu kadrolarla başlıyor','Maç sonucu, ekranda izlenen maçın aynısı olarak kaydediliyor']},
  {v:20261222.10,d:'22 Aralık',n:['Bir mevkide ilk 11 dışında en çok 1 oyuncu kaldıysa o mevkiden oyuncu satılamaz ve satılık listesine konamaz','Bu mevkiden oyuncuna teklif gelirse neden satılamadığı teklifte yazar']},
