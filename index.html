@@ -227,6 +227,12 @@ const N={click:[[520,.05,'square',.04]],ok:[[660,.08],[880,.12]],buy:[[880,.07,'
 let t=AC.currentTime;N.forEach(([f,d,ty,v])=>{const o=AC.createOscillator(),g=AC.createGain();o.type=ty||'triangle';o.frequency.value=f;g.gain.setValueAtTime(v||.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AU.sfx);o.start(t);o.stop(t+d);t+=d*.85})}catch(e){}}
 
 /* ================= SES: ana kanal, efektler, tribün, müzik ================= */
+/* SAAT EŞİTLEME: telefonların saati birkaç saniye farklı olabilir. Oyunun yüklendiği sunucunun saatiyle karşılaştırılır; fark varsa oyundaki bütün zamanlar düzeltilir */
+const TOF={d:0,n:Date.now.bind(Date),s:[]};
+function tofAdd(r,t0){try{const t1=TOF.n(),d=Date.parse(r.headers.get('date')),a=+(r.headers.get('age')||0)*1000;if(!d||t1-t0>4000)return;const o=d+500-(t0+t1)/2,b=o+a;/* önbellekli yanıtta tarih başlığı eski ya da güncel olabilir: makul olan seçilir */TOF.s.push(Math.abs(b)<Math.abs(o)?b:o);TOF.s=TOF.s.slice(-5);const q=[...TOF.s].sort((x,y)=>x-y),m=q[q.length>>1];if(q.length>1)TOF.d=Math.abs(m)>900&&Math.abs(m)<36e5?Math.round(m):0}catch(e){}}
+Date.now=()=>TOF.n()+TOF.d;
+async function tofGo(){for(let i=0;i<3;i++){try{const t0=TOF.n();tofAdd(await fetch('saat.txt?chk='+t0+i,{cache:'no-store'}),t0)}catch(e){}}}
+if(/^https?:/.test(location.protocol)&&!window.claude){tofGo();setInterval(()=>{if(!document.hidden)tofGo()},6e5)}
 const AU={};try{mute=localStorage.mute=='1'}catch(e){}
 function au(){if(AU.c)return AU.c;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const c=AC;AU.c=c;
   AU.m=c.createGain();AU.m.gain.value=mute?0:1;{const L=c.createDynamicsCompressor();L.threshold.value=-9;L.ratio.value=12;L.attack.value=.003;L.release.value=.18;const Q=c.createGain();Q.gain.value=.5;AU.out=c.createGain();AU.out.connect(c.destination);AU.m.connect(L);L.connect(Q);Q.connect(AU.out)}
@@ -1963,7 +1969,7 @@ function init(m){
   return m;
 }
 /* menajer komutları (canlı değişiklik/taktik): c anından sonraki ilk duran topta uygulanır */
-function uCmd(m){const q=m.CQ;for(let x=0;x<q.length;x++){const d=q[x];if(m.cqd.has(x)||d.c>m.c)continue;m.cqd.add(x);const s=d.s;
+function uCmd(m){const q=m.CQ;for(let x=0;x<q.length;x++){const d=q[x];if(m.cqd.has(x)||d.c>m.c||(d.h||1)>m.half)continue;m.cqd.add(x);const s=d.s;
   if(d.k=='tac'){m.TC[s]={...m.TC[s],...d.v};m.IN=m.IN.slice();m.IN[s]={...m.IN[s],tc:{...m.IN[s].tc,...d.v}};m.cqMod=1;if(m.rec)m.log.push({c:m.c,k:m.tk,t:'utac',s,p:-1,q:-1,v:0,x:m.bx,y:m.by});continue}
   if(d.k!='sub'||m.nsub[s]>=5)continue;let i=-1;for(let k=0;k<11;k++){const j=s*11+k;if(m.PL[j].id==d.o&&m.on[j]){i=j;break}}if(i<0)continue;
   const b=(m.IN[s].bn||[]).find(z=>z.id==d.i);if(!b||m.usedBn.has(b.id+'_'+s)||m.out.has(b.id+'_'+s)||m.PL.some((z,j)=>j>=s*11&&j<s*11+11&&z.id==b.id))continue;
@@ -2072,11 +2078,11 @@ function chemOf(t,xs){xs=xs||xi(t);const pl=xs.filter(e=>e.p&&e.p.id>=0),ff=t.ta
 const chemM=v=>.97+.06*(v/100);
 function mkIn(t){const xs=xi(t),c=t.tac||{},sp=t.sp||{},pi=t.pi||{},ids=new Set(xs.map(e=>e.p.id)),onP=id=>ids.has(id)?id:-1;let CH=null;try{CH=chemOf(t,xs)}catch(er){CH=null}const cm=CH?chemM(CH.v):1,bdOf=e=>{if(e.p.id<0)return null;const o={};xs.forEach(z=>{if(z!==e&&z.p.id>=0&&bNb(c.f,e.i,z.i)){const l=bLv(bondC(e.p.id,z.p.id));if(l)o[z.p.id]=l}});return Object.keys(o).length?o:null};
  const bn=(t.sq||[]).map(i=>P[i]).filter(p=>p&&!ids.has(p.id)&&!(unav(p))).sort((a,b)=>b.o-a.o).slice(0,9).map(p=>({id:p.id,n:p.n,g:p.pos,tr:p.tr,...(p.dx&&Object.keys(p.dx).length?{dx:p.dx}:{}),ps:p.ps||[p.pos],a:p.a.map(v=>Math.round(v*morM(p))),sk:p.sk||[],rk:'',rn:'',rm:{m:[1,1,1],sh:1,as:1,fo:1,cv:1,ij:1,gm:1,dy:0},age:p.age||27}));
- return{mv:5,tc:{as:1,...(CH?{ch:CH.v}:{}),f:F[c.f]?c.f:'4-4-2',m:c.m??1,p:c.p??1,t:c.t??1,l:c.l??1,...(c.bs?{bs:c.bs}:{}),...(c.fz?{fz:c.fz}:{}),pk:onP(sp.pk??-1),fk:onP(sp.fk??-1),co:onP(sp.co??-1)},pl:xs.map(e=>({id:e.p.id,n:e.p.n,g:e.g,q:e.p.pos,tr:e.p.tr,...(e.p.dx&&Object.keys(e.p.dx).length?{dx:e.p.dx}:{}),a:((fm)=>e.p.a.map((v,k)=>Math.round(ea(e,k)*morM(e.p)*cm*fm[k])))(fatM(e.p)),...(bdOf(e)?{bd:bdOf(e)}:{}),sk:e.p.sk||[],rk:e.ro.k,rn:/0$/.test(e.ro.k)?'':e.ro.s,rm:{m:e.ro.m,sh:e.ro.sh,as:e.ro.as,fo:e.ro.fo,cv:e.ro.cv,ij:e.ro.ij,gm:e.ro.gm,dy:e.ro.dy},age:e.p.age||27,...(FTK(e.p)>0?{ft:Math.round(FTK(e.p)*1000)/1000}:{}),...(pi['s'+e.i]?{pi:pi['s'+e.i]}:{})})),bn}}
+ return{mv:6,tc:{as:1,...(CH?{ch:CH.v}:{}),f:F[c.f]?c.f:'4-4-2',m:c.m??1,p:c.p??1,t:c.t??1,l:c.l??1,...(c.bs?{bs:c.bs}:{}),...(c.fz?{fz:c.fz}:{}),pk:onP(sp.pk??-1),fk:onP(sp.fk??-1),co:onP(sp.co??-1)},pl:xs.map(e=>({id:e.p.id,n:e.p.n,g:e.g,q:e.p.pos,tr:e.p.tr,...(e.p.dx&&Object.keys(e.p.dx).length?{dx:e.p.dx}:{}),a:((fm)=>e.p.a.map((v,k)=>Math.round(ea(e,k)*morM(e.p)*cm*fm[k])))(fatM(e.p)),...(bdOf(e)?{bd:bdOf(e)}:{}),sk:e.p.sk||[],rk:e.ro.k,rn:/0$/.test(e.ro.k)?'':e.ro.s,rm:{m:e.ro.m,sh:e.ro.sh,as:e.ro.as,fo:e.ro.fo,cv:e.ro.cv,ij:e.ro.ij,gm:e.ro.gm,dy:e.ro.dy},age:e.p.age||27,...(FTK(e.p)>0?{ft:Math.round(FTK(e.p)*1000)/1000}:{}),...(pi['s'+e.i]?{pi:pi['s'+e.i]}:{})})),bn}}
 /* maç başında yalnızca motor girdisi saklanır; canlı yayın bunu kendi cihazında simüle eder */
 function pre(H,Aw,seed){return{in:{h1:mkIn(H),a1:mkIn(Aw)},sd:seed}}
-function sim(H,Aw,seed,H2,A2,PI,CQ){
-const I1=PI&&PI.h1?[PI.h1,PI.a1]:[mkIn(H),mkIn(Aw)];let I2=H2?[mkIn(H2),mkIn(A2)]:null;if(I2&&JSON.stringify(I2)==JSON.stringify(I1))I2=null;const II=I2||I1;
+function sim(H,Aw,seed,H2,A2,PI,CQ,I2X){
+const I1=PI&&PI.h1?[PI.h1,PI.a1]:[mkIn(H),mkIn(Aw)];let I2=I2X!==undefined?I2X:H2?[mkIn(H2),mkIn(A2)]:null;if(I2&&JSON.stringify(I2)==JSON.stringify(I1))I2=null;const II=I2||I1;
 const m=ME.play(I1,seed,II,false,CQ),S=ME.summary(m),lin=I=>I.map(t=>t.pl.map(p=>({n:p.n,pos:p.g,rn:p.rn,dy:p.rm.dy}))),rd={};
 [I1,II].forEach(I=>I.forEach((t,s)=>[...t.pl,...(t.bn||[])].forEach(p=>rd[p.id+'_'+s]=p)));S.ps.forEach(p=>{const q=rd[p.id+'_'+p.s];p.rn=q?q.rn:'';p.dy=q?q.rm.dy:0});
 const X=[teamStr(H2||H),teamStr(A2||Aw)],tcs=I=>I.map(t=>({...t.tc}));
@@ -2085,7 +2091,45 @@ return{...S,l1:lin(I1),l2:lin(II),tc1:tcs(I1),tc:tcs(II),ox:X.map(x=>x.xs.filter
 function simRe(x,CQ){const I1=[x.in.h1,x.in.a1],I2=x.in.h2?[x.in.h2,x.in.a2]:I1,m=ME.play(I1,x.sd,I2,false,CQ),S=ME.summary(m),rd={};
  [I1,I2,m.IN].forEach(I=>I.forEach((t,s)=>[...t.pl,...(t.bn||[])].forEach(p=>rd[p.id+'_'+s]=p)));S.ps.forEach(p=>{const q=rd[p.id+'_'+p.s];p.rn=q?q.rn:'';p.dy=q&&q.rm?q.rm.dy:0});return{...x,...S,cq:CQ.length}}
 /* komut deposu: leagues/CODE/cmd/q{n}_{i}_{taraf} */
-let CQD={};const cqFor=(n,i)=>{const d=CQD[n+'_'+i]||(n>=0&&R[n]&&R[n].cqs&&R[n].cqs[i])||{};return[0,1].flatMap(s=>(d[s]||[]).map(c=>({...c,s}))).sort((a,b)=>a.c-b.c||a.s-b.s)},cqRound=n=>Object.keys(CQD).some(k=>k.split('_')[0]==String(n));
+/* ================= ORTAK MAÇ AKIŞI (sürüm 6) =================
+   Bir maçın ekranda ne zaman ne göstereceği yalnızca şu kayıtlardan hesaplanır; bu yüzden her telefonda aynı saniyede aynı dakika ve aynı skor görünür:
+   1) hazırlık kaydı (pre/r{n}) – maç başında bir kez yazılır, değişmez
+   2) devre arası kaydı (cmd/h{n}) – ikinci yarıdan önce bir kez yazılır, değişmez; bu kayıt gelmeden ikinci yarı hiçbir ekranda başlamaz
+   3) menajer komutları – her biri yayındaki kesin saniyesiyle (w) saklanır ve birkaç saniye sonrasına yazılır; o ana kadar oynanan bölüm asla değişmez
+   Sonuç da maç bittikten sonra aynı hesapla, tek kez yazılır. */
+const uniX=x=>!!(x&&x.in&&x.in.h1&&(x.in.h1.mv||0)>=6),HTL=8;let HTQ={};const HTJ={};
+const cqRaw=(n,i)=>{const d=CQD[n+'_'+i]||(n>=0&&R[n]&&R[n].cqs&&R[n].cqs[i])||{};return[0,1].flatMap(s=>(d[s]||[]).map((c,j)=>({...c,s,j}))).filter(c=>c.w!=null).sort((a,b)=>a.w-b.w||a.s-b.s||a.j-b.j)};
+const htX=(x,n,i)=>{const h=HTQ[n]&&HTQ[n].h&&HTQ[n].h[i];return h&&h.h2?{...x,in:{...x.in,h2:h.h2,a2:h.a2}}:x};
+const LCC=new Map();
+/* x: maç girdisi, q: ham komutlar, D: yayın süreleri, h2: ikinci yarı da hesaplansın mı. Dönen: m (kayıtlı maç), sg (iki yarının yayın planı), eff (komutların işlediği kesin maç saatleri) */
+function lcRun(x,q,D,h2){const I1=[x.in.h1,x.in.a1],I2=x.in.h2?[x.in.h2,x.in.a2]:I1,o=[LV.uni,LV.rep];LV.uni=1;LV.rep=0;
+ try{const key=hs(JSON.stringify([x.sd,I1,h2?I2:0,D.h,D.ht]))+'|'+x.sd+'|'+(h2?1:0);let C=LCC.get(key);if(!C){C=new Map();LCC.set(key,C);if(LCC.size>4)LCC.delete(LCC.keys().next().value)}
+  const play=eff=>{const m=ME.create(I1,x.sd,true,eff);ME.runHalf(m,1);if(h2)ME.runHalf(m,2,I2);return m},e1=m=>m.HS&&m.HS[1]?m.HS[1]:m.F.length,ck=k=>JSON.stringify(q.slice(0,k).map(c=>[c.s,c.k,c.w,c.c,c.u,c.o,c.i,c.v]));
+  let k=q.length,st=null;while(k>0&&!(st=C.get(ck(k))))k--;if(!st){st=C.get('0');if(!st){const m=play([]);st={m,eff:[],sg:[meSched(m,0,e1(m),D.h),h2?meSched(m,m.HS[1],m.F.length,D.h):[]]};C.set('0',st)}}
+  const t2=D.h+D.ht;
+  while(k<q.length){const d=q[k],h=d.w<D.h?0:1;if(h&&!h2)break;const wh=h?Math.min(D.h-.01,Math.max(.01,d.w-t2)):Math.max(.01,d.w),cur=mePos(st.sg[h],wh).s;if(!cur)break;const m0=st.m,fe=h?m0.F.length:e1(m0),last=cur.b>=fe-2,c1=Math.round(m0.FC[Math.max(0,Math.min(fe-1,last?fe-1:cur.b))])+1;
+   /* aynı sahne sürerken verilen komutlar birlikte, sahne bitince işler */let j=k;const g=[];while(j<q.length&&(q[j].w<D.h?0:1)===h&&(j===k||(h?q[j].w-t2:q[j].w)<=cur.r1)){const z=q[j];g.push({...z,c:z.k=='inj'?z.c:Math.max(z.c||0,c1),...(h?{h:2}:{})});j++}
+   const eff=[...st.eff,...g].sort((a,b)=>(a.h||1)-(b.h||1)||a.c-b.c||a.s-b.s||a.j-b.j),m=play(eff),sg=[st.sg[0],st.sg[1]];
+   if(!h){if(!last)sg[0]=sgSplice(st.sg[0],m,0,e1(m),D.h,wh);if(h2)sg[1]=meSched(m,m.HS[1],m.F.length,D.h)}else if(!last)sg[1]=sgSplice(st.sg[1],m,m.HS[1],m.F.length,D.h,wh);
+   st={m,eff,sg};k=j;/* grup sınırında saklanır: aynı sahneye geç gelen komut grubu baştan kurar */C.set(ck(k),st);if(C.size>14)C.delete([...C.keys()].find(z=>z!='0'))}
+  return st}finally{LV.uni=o[0];LV.rep=o[1]}}
+/* yalnızca ilk yazan geçerli (veritabanında kayıt varsa üzerine yazılmaz, kayıtlı olan kullanılır) */
+function putFirst(p,o,cb,er){if(solo||!db)return cb(o);const cd=code,dc=db.doc('leagues/'+code+p);if(!dc.first){W(p,o);return cb(o)}dc.first(o).then(v=>{if(code==cd)cb(v)}).catch(e=>{console.error(e);er&&er()})}
+/* devre arası kadro ve taktikleri: ikinci yarıdan HTL saniye önce kilitlenir */
+function htPut(n){HTJ[n]=1;try{applyProg();const h=fxs(n).map(([a,b],i)=>{const p=PV[n].m[i].in,g=(id,o)=>T[id]&&!T[id].bot?mkIn(T[id]):o,h2=g(a,p.h1),a2=g(b,p.a1);return JSON.stringify([h2,a2])==JSON.stringify([p.h1,p.a1])?{}:{h2,a2}});
+  putFirst('/cmd/h'+n,{hn:n,h},v=>{delete HTJ[n];HTQ={...HTQ,[n]:v}},()=>setTimeout(()=>{delete HTJ[n]},1500))}catch(e){delete HTJ[n];console.error(e)}}
+const RFJ={};
+/* maç bitince: bütün maçlar ekranda oynanan akışın aynısıyla kesinleşir ve sonuç bir kez yazılır */
+function proc6(n,tf,te,now,hk){if(!HTQ[n]){if(now>=tf-HTL*1000&&(hk||now>=tf-HTL*1000+2000)&&!HTJ[n])htPut(n);return}
+ const fx=fxs(n),J=RFJ[n]||(RFJ[n]={r:{},b:0}),D=lvD(),one=i=>{const[h,a]=fx[i],x=htX(PV[n].m[i],n,i),q=cqRaw(n,i),eff=q.length?lcRun(x,q,D,true).eff:[],sn=PV[n].sn;return{h,a,...simL(sn[h],sn[a],hs(code+n+'_'+i),T[h].bot?sn[h]:T[h],T[a].bot?sn[a]:T[a],PV[n].m[i].in,eff,x.in.h2?[x.in.h2,x.in.a2]:null),...(eff.length?{cqe:eff}:{})}};
+ if(J.b)return;
+ /* yalnızca bilgisayar takımlarının maçları devre arasında önceden hesaplanır, maç sonunda bekletmez */
+ const pre0=now<te&&hk&&now<tf;if(!pre0&&!(now>=te+2500&&(hk||now>=te+12000)))return;
+ J.b=1;applyProg();let i=0;const step=()=>{try{if(R[n]||!PV[n]){delete RFJ[n];return}while(i<fx.length&&(J.r[i]||pre0&&!(T[fx[i][0]].bot&&T[fx[i][1]].bot)))i++;
+   if(i<fx.length){if(pre0&&Date.now()>tf-300){J.b=0;return}J.r[i]=one(i);i++;return setTimeout(step,40)}
+   if(pre0){J.b=0;J.p=1;return}
+   const m=fx.map((_,k)=>J.r[k]),pr=progRound(m);putFirst('/rounds/r'+n,{n,m,pr,tg:trRound(n),cf:1},v=>{delete RFJ[n];if(!R[n])R={...R,[n]:v};applyProg();newRound();render();champ()},()=>setTimeout(()=>{J.b=0},3000))}catch(e){J.b=0;console.error(e)}};step()}
+let CQD={};const cqFor=(n,i)=>{const e=n>=0&&R[n]&&R[n].m&&R[n].m[i]&&R[n].m[i].cqe;if(e)return e;const d=CQD[n+'_'+i]||(n>=0&&R[n]&&R[n].cqs&&R[n].cqs[i])||{};return[0,1].flatMap(s=>(d[s]||[]).map(c=>({...c,s}))).sort((a,b)=>a.c-b.c||a.s-b.s)},cqRound=n=>Object.keys(CQD).some(k=>k.split('_')[0]==String(n));
 function cqFinal(){if(!L||L.status!='play')return;const sl=slots(),now=Date.now(),d=lvD(),hk=solo||isAuth();for(let n=0;n<sl.length;n++){const r=R[n];if(!r||r.cf)continue;const te=sl[n]+(d.cd+2*d.h+d.ht)*1000;if(now<te+3000||now>te+6e5)continue;/* yalnızca yeni biten maçlar: eski sonuçlar sonradan değişmesin */if(!cqRound(n))continue;if(!(hk||now-te>25000))continue;
  const m=r.m.map((x,i)=>{const q=cqFor(n,i);return q.length&&x.in?simRe(x,q):x});putR(n,{...r,m,pr:progRound(m),cf:1});PK=null;applyProg();break}}
 setInterval(()=>{try{cqFinal()}catch(e){console.error(e)}},2000);
@@ -2300,7 +2344,7 @@ const toast=(t,ms,fn)=>{const e=$('#toast');e.textContent=t;e.onclick=fn?()=>{e.
  ofToast=t=>toast(t+' · Görmek için dokun',8000,ofGo),
  /* lig verisinin sunucudan ilk kez gelip gelmediği: teklifler takım ve maç sonuçları yüklenmeden hesaplanmaz */
  LDR={t:0,r:0},ldOk=()=>solo||!db||!!(LDR.t&&LDR.r);
-function sub(){PK=null;LDR.t=LDR.r=0;V.tlw=null;C={};PV={};CP={};CU={};CQD={};unsub.forEach(f=>f&&f());unsub=[];/* eski abonelikleri kapat, sonra yenilerini aç */unsub.push(db.collection('leagues/'+code+'/cmd').onSnapshot(q=>{const o={};q.docs.forEach(d=>{const x=d.data();if(x&&x.n!=null){(o[x.n+'_'+x.i]=o[x.n+'_'+x.i]||{})[x.s]=x.l||[]}});/* yalnızca izlenen maçın komutları değiştiyse yeniden hesapla */const lk=LV.on?LV.n+'_'+LV.i:null,ch=lk!=null&&JSON.stringify(o[lk]||null)!=JSON.stringify(CQD[lk]||null);CQD=o;if(ch&&LV.on)lvResim()},()=>{}));unsub.push(db.collection('leagues/'+code+'/cup').onSnapshot(q=>{CU={};q.docs.forEach(d=>{const x=d.data();if(x&&x.k!=null)CU[x.k]=x});PK=null;applyProg();if(V.s=='hub'&&!LV.on)render()},()=>{}));const p='leagues/'+code;unsub.push(db.collection(p+'/fm').onSnapshot(q=>{FMQ={};q.docs.forEach(d=>{const x=d.data();if(x&&x.id)FMQ[x.id]=x});try{fmTick(1)}catch(e){console.error(e)}},()=>{}));unsub.push(db.collection(p+'/camp').onSnapshot(q=>{CP={};CPO={};q.docs.forEach(d=>{const x=d.data();if(x&&x.k!=null)CP[x.k]=x;else if(x&&x.ok!=null)CPO[x.ok+'_'+x.tid]=x});PK=null;applyProg();if(V.s=='hub'&&!LV.on)render()},()=>{}));CHT=[];unsub.push(db.collection(p+'/chat').onSnapshot(q=>chatUpd(q.docs.map(d=>d.data())),()=>{}));
+function sub(){PK=null;LDR.t=LDR.r=0;V.tlw=null;C={};PV={};CP={};CU={};CQD={};HTQ={};LCC.clear();unsub.forEach(f=>f&&f());unsub=[];/* eski abonelikleri kapat, sonra yenilerini aç */unsub.push(db.collection('leagues/'+code+'/cmd').onSnapshot(q=>{const o={};q.docs.forEach(d=>{const x=d.data();if(x&&x.hn!=null){if(!HTQ[x.hn])HTQ={...HTQ,[x.hn]:x};return}if(x&&x.n!=null){(o[x.n+'_'+x.i]=o[x.n+'_'+x.i]||{})[x.s]=x.l||[]}});/* yalnızca izlenen maçın komutları değiştiyse yeniden hesapla */const lk=LV.on?LV.n+'_'+LV.i:null,ch=lk!=null&&JSON.stringify(o[lk]||null)!=JSON.stringify(CQD[lk]||null);CQD=o;if(ch&&LV.on)lvResim()},()=>{}));unsub.push(db.collection('leagues/'+code+'/cup').onSnapshot(q=>{CU={};q.docs.forEach(d=>{const x=d.data();if(x&&x.k!=null)CU[x.k]=x});PK=null;applyProg();if(V.s=='hub'&&!LV.on)render()},()=>{}));const p='leagues/'+code;unsub.push(db.collection(p+'/fm').onSnapshot(q=>{FMQ={};q.docs.forEach(d=>{const x=d.data();if(x&&x.id)FMQ[x.id]=x});try{fmTick(1)}catch(e){console.error(e)}},()=>{}));unsub.push(db.collection(p+'/camp').onSnapshot(q=>{CP={};CPO={};q.docs.forEach(d=>{const x=d.data();if(x&&x.k!=null)CP[x.k]=x;else if(x&&x.ok!=null)CPO[x.ok+'_'+x.tid]=x});PK=null;applyProg();if(V.s=='hub'&&!LV.on)render()},()=>{}));CHT=[];unsub.push(db.collection(p+'/chat').onSnapshot(q=>chatUpd(q.docs.map(d=>d.data())),()=>{}));
 RQ=[];rqUpd.on=0;TX=[];OFR=[];ofrUpd.on=0;unsub.push(db.collection(p+'/tx').onSnapshot(q=>{TX=q.docs.map(d=>d.data()).filter(Boolean);if(V.txo)txDraw();else if(V.s=='hub'&&(V.tab=='lig'||V.tab=='home')&&V.tmo==null)render()},()=>{}));unsub.push(db.collection(p+'/off').onSnapshot(q=>ofrUpd(q.docs.map(d=>d.data()).filter(Boolean)),()=>{}));unsub.push(db.collection(p+'/rq').onSnapshot(q=>rqUpd(q.docs.map(d=>d.data())),()=>{}));
 unsub.push(db.doc(p).onSnapshot(s=>{if(s.exists){L=s.data();upd()}},()=>toast('Bağlantı koptu')));
 unsub.push(db.collection(p+'/teams').onSnapshot(q=>{T={};q.docs.forEach(d=>{const x=d.data();T[x.id]=x});LDR.t=1;upd()},()=>{}));
@@ -2400,11 +2444,12 @@ function render(){if(window.__dndOn&&V.s=='hub'){window.__dndPend=1;return}posFi
 function upd(){if(!L)return;applyProg();try{pubUp()}catch(e){}if(L.status=='play'&&V.s=='team'){V.nr=Object.keys(R).length;return go('hub')}if(V.s=='team')lobby();else if(V.s=='hub'){newRound();render()}champ()}
 function proc(...A){const o=SCX;SCX='L';try{return proc0(...A)}finally{SCX=o}}
 /* bu sayfanın bildiği en yeni maç motoru; daha yenisiyle hazırlanan maçı eski sayfa yanlış oynatacağı için hesaplamaz ve yenileme ister */
-const MVM=5,mvNew=x=>!!(x&&x.in&&x.in.h1&&(x.in.h1.mv||0)>MVM);
+const MVM=6,mvNew=x=>!!(x&&x.in&&x.in.h1&&(x.in.h1.mv||0)>MVM);
 function proc0(){if(!L||L.status!='play'||!L.fx.length||V.s!='hub')return;const sl=slots(),now=Date.now(),d=lvD(),hk=solo||isAuth();
 for(let n=0;n<sl.length;n++){if(R[n])continue;const t1=sl[n],tf=t1+(d.cd+d.h+d.ht)*1000,te=tf+d.h*1000;
+if(PV[n]&&uniX(PV[n].m[0])){if(!(now>=tf-12000))continue;proc6(n,tf,te,now,hk);continue}
 if(!PV[n]){if(PVJ[n])continue;if(t1<=now&&(hk||now-t1>20000)){applyProg();
-if(now>=te){const m=fxs(n).map(([h,a],i)=>({h,a,...sim(botAI(T[h],T[a]),botAI(T[a],T[h]),hs(code+n+'_'+i))})),pr=progRound(m);putR(n,{n,m,pr,tg:trRound(n)});applyProg()}
+if(now>=te){if(RFJ[n])continue;RFJ[n]={r:{},b:1};const m=fxs(n).map(([h,a],i)=>({h,a,...sim(botAI(T[h],T[a]),botAI(T[a],T[h]),hs(code+n+'_'+i))})),pr=progRound(m);putFirst('/rounds/r'+n,{n,m,pr,tg:trRound(n),cf:1},v=>{delete RFJ[n];if(!R[n])R={...R,[n]:v};applyProg();newRound();render();champ()},()=>setTimeout(()=>{delete RFJ[n]},3000));continue}
 else{const sn={};Object.keys(T).forEach(k=>sn[k]=JSON.parse(JSON.stringify(T[k])));fxs(n).forEach(([h,a])=>{const x=sn[h],y=sn[a];sn[h]=botAI(x,y);sn[a]=botAI(y,x)});putV(n,{n,m:fxs(n).map(([h,a],i)=>({h,a,...pre(sn[h],sn[a],hs(code+n+'_'+i))})),sn})}
 newRound();render();champ()}}
 else{const f=tf-2000;if(now>=f&&(hk||now-f>20000)&&!PJ[n]&&!mvNew(PV[n].m[0])){PJ[n]=1;applyProg();const fx=fxs(n),m=[];let i=0;
@@ -2414,7 +2459,7 @@ else{const f=tf-2000;if(now>=f&&(hk||now-f>20000)&&!PJ[n]&&!mvNew(PV[n].m[0])){P
 const PJ={};
 const arcIn=I=>I?{tc:{f:I.tc&&I.tc.f},pl:(I.pl||[]).map(p=>({id:p.id}))}:null;
 function arcTick(){if(!L||solo||!db||L.status!='play'||!L.fx||!L.fx.length||!isAuth())return;const sl=slots(),now=Date.now(),N=SN(),cs=L.sn||0;let w=0;
- for(const k of Object.keys(PV)){const n=+k;if(R[n]&&sl[n]!=null&&now>mEnd(sl,n)+11*6e4){DELD('/pre/r'+n);const o={...PV};delete o[n];PV=o;if(++w>=3)return}}
+ for(const k of Object.keys(PV)){const n=+k;if(R[n]&&sl[n]!=null&&now>mEnd(sl,n)+11*6e4){if(HTQ[n]){DELD('/cmd/h'+n);const z={...HTQ};delete z[n];HTQ=z}DELD('/pre/r'+n);const o={...PV};delete o[n];PV=o;if(++w>=3)return}}
  /* biten haftaların canlı komutları hafta belgesine taşınır, ayrı komut belgeleri silinir (her açılışta okunan belge sayısı azalır) */
  for(const k of Object.keys(CQD)){const [a,b]=k.split('_'),n=+a,i=+b;if(!(n>=0)||!R[n]||sl[n]==null||now<mEnd(sl,n)+11*6e4)continue;const r=R[n];
   const cv=CQD[k];if(!cv)continue;if(!(r.cqs&&r.cqs[i])){putR(n,{...r,cqs:{...(r.cqs||{}),[i]:cv}})}[0,1].forEach(sd=>{if(cv[sd])DELD('/cmd/q'+n+'_'+i+'_'+sd)});const o={...CQD};delete o[k];CQD=o;if(++w>=4)return}
@@ -3109,7 +3154,7 @@ const frMy=k=>{const c=cpM(k);return c&&(c.m||[]).find(e=>e.tid==pid)};
 const frIdx=k=>{const c=CP[k];return c?(c.m||[]).findIndex(e=>e.tid==pid):-1};
 function cpFinal(){if(!L||!L.pf||L.status!='play')return;const now=Date.now();for(const sk of Object.keys(CP)){const k=+sk,c=CP[k];if(!c||CPO[k+'_'+pid])continue;const i=frIdx(k);if(i<0)continue;
   if(now<frT(k)+mDur()*1000+3000)continue;const q=cqFor(-1-k,i);if(!q.length)continue;const e=c.m[i];if(!e||!e.x||!e.x.in)continue;
-  try{const x2=simRe(e.x,q),sd=e.home?0:1,ne={...e,hg:x2.hg,ag:x2.ag,x:{...x2,h:e.x.h,a:e.x.a},ps:(x2.ps||[]).filter(p=>p.s==sd).map(p=>({id:p.id,rt:p.rt,s:p.s,n:p.n,g:p.g,a:p.a}))},
+  try{const ef=uniX(e.x)?lcRun(e.x,cqRaw(-1-k,i),lvD(),true).eff:q,x2={...simRe(e.x,ef),...(uniX(e.x)?{cqe:ef}:{})},sd=e.home?0:1,ne={...e,hg:x2.hg,ag:x2.ag,x:{...x2,h:e.x.h,a:e.x.a},ps:(x2.ps||[]).filter(p=>p.s==sd).map(p=>({id:p.id,rt:p.rt,s:p.s,n:p.n,g:p.g,a:p.a}))},
    m2=c.m.map((z,j)=>j==i?ne:z),pa=progRound(m2.map(z=>({ps:z.ps||[]}))),mine=new Set(my().sq||[]),pr={};Object.keys(pa).forEach(id=>{if(mine.has(+id))pr[id]=pa[id]});
    const o={ok:k,tid:pid,e:ne,pr};CPO={...CPO,[k+'_'+pid]:o};W('/camp/o'+k+'_'+pid,o);PK=null;applyProg();if(V.s=='hub'&&!LV.on)render()}catch(er){console.error(er)}break}}
 setInterval(()=>{try{cpFinal()}catch(e){}},2000);
@@ -3409,7 +3454,7 @@ if(!bad.length)bad.push('Belirgin bir zayıflık görünmüyor, böyle devam.');
 return{good:good.slice(0,4),bad:bad.slice(0,4)}}
 function mini(n){const cur=table(n),prev=n%SN()?table(n-1):null;
 return`<table><tr class="mut"><th>#</th><th>Takım</th><th>O</th><th>AV</th><th>P</th></tr>${cur.map((t,i)=>{const pi=prev?prev.findIndex(u=>u.id==t.id):i,d=pi-i;return`<tr class="${t.id==pid?'me':''}"><td>${i+1}${d>0?`<small style="color:var(--g)">▲${d}</small>`:d<0?`<small style="color:var(--c)">▼${-d}</small>`:''}</td><td>${bdg(T[t.id])} ${esc(T[t.id].name)}</td><td>${t.p}</td><td>${t.gf-t.ga}</td><td><b>${t.pts}</b></td></tr>`}).join('')}</table>`}
-function openM(n,i){if(!fin(n)||!R[n])return toast('Sonuçlar maç bitince açılır');snd('whistle');V.om={n,i};const x=R[n].m[i],a=T[x.h],b=T[x.a],st=x.st,q=a.id==pid?0:b.id==pid?1:-1;
+function openM(n,i,tr){if(fin(n)&&!R[n]&&(tr||0)<25){if(!tr)toast('⏳ Sonuç kaydediliyor, özet birazdan açılacak',5000);return setTimeout(()=>{if(V.s=='hub'&&!LV.on)openM(n,i,(tr||0)+1)},1200)}if(!fin(n)||!R[n])return toast('Sonuçlar maç bitince açılır');snd('whistle');V.om={n,i};const x=R[n].m[i],a=T[x.h],b=T[x.a],st=x.st,q=a.id==pid?0:b.id==pid?1:-1;
 const bar=(l,u,v,f)=>{const t=(u+v)||1;return`<div class="st"><div class="sl"><b>${f?f(u):u}</b><span>${l}</span><b>${f?f(v):v}</b></div><div class="bb"><i style="width:${u/t*100}%;background:${col(a.c1)}"></i><i style="width:${v/t*100}%;background:${col(b.c1)}"></i></div></div>`};
 const ic={g:'⚽',y:'🟨',r:'🟥',p:'🎯',i:'🤕',s:'🔁',v:'📺'},mo=x.ps.find(p=>p.id+'_'+p.s==x.mo);
 const pl=s=>x.ps.filter(p=>p.s==s).sort((p,q)=>q.rt-p.rt).map(p=>`<div class="row sp ev"><span>${pl2(p)} ${esc(p.n)}${p.rn?` <small class="mut">(${esc(p.rn)})</small>`:''} ${p.g?'⚽'.repeat(p.g):''}${p.a?'🅰️'.repeat(p.a):''}${p.yc?'🟨':''}${p.rc?'🟥':''}</span><b>${p.rt.toFixed(1)}</b></div>`).join('');
@@ -3550,7 +3595,7 @@ const M3={st:0,f:0,wf:0,k:'',want:()=>lsG('m3d')!='0',
   if(MAC3D.el.parentNode!==v){v.appendChild(MAC3D.el);v.appendChild(MAC3D.hud)}w.classList.add('d3');let ok=false;try{ok=MAC3D.draw()}catch(e){console.error(e);MAC3D.dead=1}if(!ok)w.classList.remove('d3');return ok},
  /* tekrar sırasında 2B görünümde gösterilecek kare */
  rp(){const q=LV.P;if(!q||q.k!='rp')return null;const G=q.s.g,x=window.MAC3D?MAC3D.repF(LV.m,G,q.u):G-14+20*q.u,i=Math.floor(x);return[i,i+1,x-i]},
- tog(){const on=!LV.m3;lsS('m3d',on?'1':'0');LV.m3=on?1:0;M3.k='';if(on)M3.load();const w=$('#l3w');if(w&&!on)w.classList.remove('d3');
+ tog(){const on=!LV.m3;lsS('m3d',on?'1':'0');LV.m3=on?1:0;M3.k='';if(on)M3.load();const w=$('#l3w');if(w&&!on)w.classList.remove('d3');if(LV.uni)return;
   /* izlenen sahne aynı kalsın, sonrası yeni görünümün hızına göre planlansın */
   try{const m=LV.m,D=LV.D,t=LV.rep?LV.w:(Date.now()-LV.K)/1000,e1=m.HS&&m.HS[1]?m.HS[1]:m.F.length;if(t<D.h)LV.sg[0]=t>0?sgSplice(LV.sg[0],m,0,e1,D.h,t):meSched(m,0,e1,D.h);else if(LV.H2){const t2=t-D.h-D.ht;LV.sg[1]=t2>0?sgSplice(LV.sg[1],m,m.HS[1],m.F.length,D.h,t2):meSched(m,m.HS[1],m.F.length,D.h)}}catch(e){console.error(e)}},
  q(){if(window.MAC3D){MAC3D.quality((MAC3D.quality()+1)%3);M3.k='';toast('Görüntü kalitesi: '+MAC3D.qn())}},
@@ -3571,7 +3616,7 @@ function lvNums(I){return I.map(t=>{const used=new Set();return t.pl.map(p=>{con
 /* yönetmen: yarıdaki önemli anları seçer. Her sahne topun kazanıldığı andan (en az 22, en fazla 45 maç saniyesi önce) başlar,
    gol sonrası santra dizilişi ayrı sahne olarak gösterilir, aradaki zaman belirgin bir kararma geçişiyle atlanır */
 /* 3D görünümde oyun televizyondaki gibi gerçeğe yakın hızda (1,5x) akar ve her golden sonra ağır çekim tekrar için süre ayrılır. Yalnızca ekranı etkiler: sonuç ve maç süresi aynı kalır */
-function meSchedG(m,f0,f1,B,end){const g=LV.m3&&B>=30?m.log.filter(e=>e.t=='goal'&&e.k-1>=f0&&e.k-1<f1-1):[];if(!g.length)return meSched0(m,f0,f1,B,end);
+function meSchedG(m,f0,f1,B,end){const g=(LV.uni||LV.m3)&&B>=30?m.log.filter(e=>e.t=='goal'&&e.k-1>=f0&&e.k-1<f1-1):[];if(!g.length)return meSched0(m,f0,f1,B,end);
   const R=Math.min(6.5,.25*B/g.length);let sg=meSched0(m,f0,f1,B-R*g.length,end);
   g.forEach(e=>{const f=e.k-1,i=sg.findIndex(z=>z.k=='pl'&&z.a<=f&&z.b>=f);if(i<0){sg=sg.map((z,q)=>q==sg.length-1?{...z,r1:z.r1+R}:z);return}
     const z=sg[i],c=z.b-f>85?f+66:z.b,t=c==z.b?z.r1:z.r0+(z.r1-z.r0)*(c-z.a)/(z.b-z.a),sh=x=>({...x,r0:x.r0+R,r1:x.r1+R}),o=[{...z,r1:t,b:c},{r0:t,r1:t+R,a:c,b:c,k:'rp',g:f}];
@@ -3586,7 +3631,7 @@ function ijAn(m,f0,f1,B){const h2=m.HS[1]&&f0>=m.HS[1],hs=h2?m.HS[1]:0,cE=(h2?m.
 function meSched(m,f0,f1,B,rb=0,dn=f0-1){const out=[];let r=0,f=f0;const put=(a,b,len,end)=>{meSchedG(m,a,b,len,end).forEach(z=>out.push({...z,r0:z.r0+r,r1:z.r1+r}));r+=len};
   ijAn(m,f0,f1,rb+B).filter(x=>x.f>dn).forEach(x=>{const ra=Math.min(B,Math.max(r,x.r-rb));if(x.f-f>1&&ra-r>.05)put(f,x.f+1,ra-r,1);r=ra;const hd=Math.min(x.hd,B-r);if(hd<.5)return;out.push({r0:r,r1:r+hd,a:x.f,b:x.f,k:'hd',e:x.e,hd});r+=hd;f=x.f});
   if(B-r>.05)put(f,f1,B-r);return out}
-function meSched0(m,f0,f1,B,end){const m3=!!LV.m3&&end!==2,SPD=m3?1.5:LVS;
+function meSched0(m,f0,f1,B,end){/* canlı maçta plan 2B ve 3B için aynıdır, yoksa iki ekran aynı saniyede farklı dakika gösterir */const m3=(!!LV.uni||!!LV.m3)&&end!==2,SPD=m3?1.5:LVS;
   const L=m.log.filter(e=>e.k-1>=f0&&e.k-1<f1),Wt={goal:100,pks:90,pk:70,rd:85,rd2:85,post:60,save:45,sht:30,shf:26,shh:30,fks:60,fk:40,yc:18,inj:16,co:10,ofs:8,ofl:24,ofg:95,var:96,ot:9,ovr:9,cek:9,drb:5,thr:6};
   const c=[];
   L.forEach((e,q)=>{const w=Wt[e.t];if(!w)return;const fe=e.k-1,card=e.t=='yc'||e.t=='rd'||e.t=='rd2'||e.t=='inj';
@@ -3709,11 +3754,11 @@ function ijPanel(){const J=LV.ij,e=J.e;if(!ijMine(e)||!e.cd||!e.cd.length||J.t>=
     <div class="ijl">${e.cd.map((z,q)=>`<button class="ijr ${cm&&cm.i==z.b.id?'on':''}" onclick="ijPick(${z.b.id})"><span class="ijn">${pn(z.b.g)}</span><span class="grow" style="min-width:0;text-align:left"><b>${esc(z.b.n)}</b><small>${FL[z.ft]}${q==0?' · 🤖 Asistanın önerisi':''}</small></span><b class="ijo">${f20(z.av/5)}</b></button>`).join('')}</div>`}
   x.classList.add('on');const l=ijLeft();$('#ijs').textContent=Math.ceil(l);$('#ijw').style.width=l/J.dec*100+'%';x.classList.toggle('hot',l<4)}
 function ijPick(id){const J=LV.ij;if(!J||!LV.on||J.t>=J.dec)return toast('Süre doldu, asistan seçimini yaptı');const e=J.e;if(!ijMine(e)||!e.cd.some(z=>z.b.id==id))return;const cm=ijCmd(e);if(cm&&cm.i==id)return;
-  const s=lxSide(),n=LV.n,i=LV.i,key=n+'_'+i,l=[...lxCQ().filter(d=>!(d.k=='inj'&&d.o==e.id)),{k:'inj',o:e.id,i:id,c:Math.round(e.c)}];
+  const s=lxSide(),n=LV.n,i=LV.i,key=n+'_'+i,l=[...lxCQ().filter(d=>!(d.k=='inj'&&d.o==e.id)),{k:'inj',o:e.id,i:id,c:Math.round(e.c),...(LV.uni?{w:Math.round((Date.now()-LV.K)/100)/10}:{})}];
   CQD={...CQD,[key]:{...(CQD[key]||{}),[s]:l}};W('/cmd/q'+n+'_'+i+'_'+s,{n,i,s,l});snd('ok');lvResim();lxRender(1);ijPanel()}
 const ijE=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)};
 /* saha kenarında bekleyen yedek: seçim yapıldıysa ya da süre dolduysa */
-const ijNew=()=>{const J=LV.ij;if(!J||!J.e||!(J.t>=J.dec||cqFor(LV.n,LV.i).some(d=>d.k=='inj'&&d.s==J.s&&d.o==J.e.id)))return null;return LV.m.log.find(z=>z.t=='sub'&&z.ij&&z.k==J.e.k&&z.p==J.p)||null};
+const ijNew=()=>{const J=LV.ij;if(!J||!J.e||!(J.t>=J.dec||(LV.uni?LV.eff||[]:cqFor(LV.n,LV.i)).some(d=>d.k=='inj'&&d.s==J.s&&d.o==J.e.id)))return null;return LV.m.log.find(z=>z.t=='sub'&&z.ij&&z.k==J.e.k&&z.p==J.p)||null};
 /* yakındaki birkaç oyuncu sakatlanan oyuncunun yanına gelir, sonra yerine döner */
 function ijOff(){const J=LV.ij,o=new Float32Array(44),A=LV.m.F[LV.fa];if(!A||!J.nr||J.q==null)return o;const w=ijE(J.q/.22)*(1-ijE((J.q-.55)/.35));J.nr.forEach(z=>{o[z.i*2]=(z.x-A[z.i*2])*w;o[z.i*2+1]=(z.y-A[z.i*2+1])*w});return o}
 /* tedavi sırasında kamera sakatlanan oyuncuya yaklaşır */
@@ -3740,11 +3785,11 @@ function live(n,i,rep,FX){if(LV.on)return;hubModalsOff();const src=FX?null:rep?(
   if(!x||!x.in){if(rep&&!FX)return openM(n,i);return}
   if(mvNew(x)){try{updCheck()}catch(e){}return toast('Bu maç oyunun yeni sürümüyle hazırlandı. İzlemek için sayfayı yenile')}
   const A=FX?FX.A:T[x.h],B=FX?FX.B:T[x.a],d=lvD(),D=rep?{cd:0,h:Math.max(d.h,60),ht:4}:d;
-  Object.assign(LV,{on:1,m3:M3.want()?1:0,P:null,w3:0,TM:[A,B],n,i,x,rep:rep?1:0,fr:FX?1:0,cpc:FX&&(n>-900||FX.k=='fm')&&!rep?1:0,fk:FX?FX.k:-1,D,K:rep?0:(FX?FX.K:slots()[n])+D.cd*1000,w:rep&&M3.want()?-8:0,ph:0,fin:0,fx:null,hid:0,go:0,cm:[],sp:1,l:0,big:null,own:(!FX||((n>-900||FX.k=='fm')&&!rep))&&(x.h==pid||x.a==pid),lk:-1,pvx:null,spw:0,gs:null,gi:0,sf:0,st0:0,spr:null,ij:null,ijk:null,ijf:null,sc:[0,0],hd:[],m:null,sg:[[],[]],H2:0});
+  Object.assign(LV,{on:1,uni:!rep&&uniX(x)?1:0,eff:[],m3:M3.want()?1:0,P:null,w3:0,TM:[A,B],n,i,x,rep:rep?1:0,fr:FX?1:0,cpc:FX&&(n>-900||FX.k=='fm')&&!rep?1:0,fk:FX?FX.k:-1,D,K:rep?0:(FX?FX.K:slots()[n])+D.cd*1000,w:rep&&M3.want()?-8:0,ph:0,fin:0,fx:null,hid:0,go:0,cm:[],sp:1,l:0,big:null,own:(!FX||((n>-900||FX.k=='fm')&&!rep))&&(x.h==pid||x.a==pid),lk:-1,pvx:null,spw:0,gs:null,gi:0,sf:0,st0:0,spr:null,ij:null,ijk:null,ijf:null,sc:[0,0],hd:[],m:null,sg:[[],[]],H2:0});
   LV.sd=code+'|'+n+'_'+i;LV.kc=lvKits(A,B);LV.kb=LV.kc.map(k=>`color-mix(in srgb,${k} 62%,#000)`);LV.ink=LV.kc.map(lvInk);LV.cd3=tAbbr(A.name,B.name);
   const I1=lvIn(x,1);LV.no=lvNums(I1);LV.nm0=[...I1[0].pl,...I1[1].pl].map(p=>p.n);
   /* ilk yarıyı kaydederek simüle et (sonuçla birebir aynı) */
-  const m=ME.create(I1,x.sd,true,FX&&!((n>-900||FX.k=='fm')&&!rep)?[]:cqFor(n,i));ME.runHalf(m,1);LV.m=m;LV.nsb=[0,0];crInit();LV.sg[0]=meSched(m,0,m.F.length,D.h);
+  let m;if(LV.uni){const st=lcRun(x,cqRaw(n,i),D,false);m=st.m;LV.eff=st.eff;LV.sg=[st.sg[0],[]]}else{m=ME.create(I1,x.sd,true,FX&&!((n>-900||FX.k=='fm')&&!rep)?(rep&&x.cqe)||[]:cqFor(n,i));ME.runHalf(m,1);LV.sg[0]=meSched(m,0,m.F.length,D.h)}LV.m=m;LV.nsb=[0,0];crInit();
   const tc=[0,1].map(s=>(x.tc1&&x.tc1[s])||(x.tc&&x.tc[s])||{});
   $('#lv').innerHTML=`<div class="box"><div class="row sp"><span style="text-align:center;width:32%">${bdg(A)}<div class="small"><b>${esc(A.name)}</b></div><div class="mut small">${esc(tc[0].f||'')}</div></span><div style="text-align:center"><div class="score" id="lvs">0–0</div><span class="pk" id="lvt">1′</span></div><span style="text-align:center;width:32%">${bdg(B)}<div class="small"><b>${esc(B.name)}</b></div><div class="mut small">${esc(tc[1].f||'')}</div></span></div>
 <div id="l3w"><div id="l3i"><canvas id="lcv" width="1040" height="600"></canvas><div id="l3v"></div><div id="l3b"></div></div></div><div id="lvc"></div><div id="lvh" style="display:none"><button class="btn alt" onclick="lvTac()">🧠 Taktik ve değişiklik</button><div class="mut small" style="text-align:center">Süre bitince ikinci yarı otomatik başlar.</div></div>
@@ -3753,23 +3798,28 @@ function live(n,i,rep,FX){if(LV.on)return;hubModalsOff();const src=FX?null:rep?(
 const lvSig=x=>x&&x.in?JSON.stringify([x.sd,x.in.h1,x.in.a1]):'';
 function lvSwap(y){LV.x=y;const I=lvIn(y,1);LV.nsb=[0,0];LV.no=lvNums(I);LV.nm0=[...I[0].pl,...I[1].pl].map(p=>p.n);LV.sg=[[],[]];LV.hd=[];LV.lk=-1;LV.sc=[0,0];LV.lpl=null;LV.fx=null;LV.vr=null;lvResim();try{lxInit(I)}catch(e){console.error(e)}}
 /* ikinci yarı: devre arası değişiklikleri sonuçtan alınır */
-function lvH2(){const x=LV.rep?LV.x:((R[LV.n]&&R[LV.n].m[LV.i])||LV.x);let m=LV.m;const df=!LV.rep&&lvSig(x)!==lvSig(LV.x);if(df){lvSwap(x);m=LV.m}LV.x=x;LV.xk=lvXk();
+/* ortak akışta ikinci yarı: yalnızca devre arası kaydından */
+function lvH2u(){const x=LV.fr?LV.x:htX(LV.x,LV.n,LV.i),st=lcRun(x,cqRaw(LV.n,LV.i),LV.D,true),m=st.m,I1=lvIn(x,1),I2=lvIn(x,2)||I1;LV.x=x;LV.m=m;LV.eff=st.eff;LV.sg=[st.sg[0],st.sg[1]];LV.H2=1;LV.hd=[];LV.lk=m.HS[1]-1;
+  LV.sc=[0,1].map(z=>m.log.filter(e=>e.t=='goal'&&e.s==z&&e.k-1<=LV.lk).length);LV.no=lvNums(I2);LV.nm0=[...I2[0].pl,...I2[1].pl].map(p=>p.n);
+  /* ikinci yarıya çıkan oyuncular (ilk yarıdaki değişiklikler dahil) */const z=m.stS.find(q=>q[0]==2);if(z)z[3].forEach((id,j)=>{const s=j<11?0:1,p=[I2,I1].flatMap(I=>[...I[s].pl,...(I[s].bn||[])]).find(p=>p.id==id);if(p&&LV.nm0[j]!=p.n){LV.nm0[j]=p.n;LV.no[s][j%11]=12+(LV.nsb[s]++)}});
+  try{lxH2()}catch(e){console.error(e)}$('#lvh').style.display='none';if(LV.hid)lvBack()}
+function lvH2(){if(LV.uni)return lvH2u();const x=LV.rep?LV.x:((R[LV.n]&&R[LV.n].m[LV.i])||LV.x);let m=LV.m;const df=!LV.rep&&lvSig(x)!==lvSig(LV.x);if(df){lvSwap(x);m=LV.m}LV.x=x;LV.xk=lvXk();
   const I2=lvIn(x,2)||lvIn(x,1);if(!LV.rep&&(!LV.fr||LV.cpc)&&cqFor(LV.n,LV.i).length){try{m=ME.create(lvIn(x,1),x.sd,true,cqFor(LV.n,LV.i));ME.runHalf(m,1);LV.sg[0]=meSched(m,0,m.F.length,LV.D.h);LV.m=m}catch(e){console.error(e);m=LV.m}}if(!LV.rep){/* ilk yarının skoru her zaman lig kaydındaki maçtan */LV.sc=[0,1].map(z=>m.log.filter(e=>e.t=='goal'&&e.s==z).length);LV.lk=m.F.length-1}ME.runHalf(m,2,I2);LV.sg[1]=meSched(m,m.HS[1],m.F.length,LV.D.h);LV.H2=1;LV.hd=[];LV.no=lvNums(I2);LV.nm0=[...I2[0].pl,...I2[1].pl].map(p=>p.n);m.PL.forEach((p,j)=>{if(LV.nm0[j]!=p.n){LV.nm0[j]=p.n;LV.no[p.t][j%11]=12+(LV.nsb[p.t]++)}});
   try{lxH2()}catch(e){console.error(e)}$('#lvh').style.display='none';if(LV.hid)lvBack()}
 function lvLoop(now){if(!LV.on)return;const dt=Math.min(.1,(now-(LV.l||now))/1000),D=LV.D;let m=LV.m;LV.l=now;
   const w=LV.rep?(LV.w+=dt*LV.sp):(Date.now()-LV.K)/1000;
   /* son düdükten sonra skor her zaman kesinleşmiş kayıtla aynı olsun */
   if(LV.fin&&!LV.rep&&!LV.fr&&R[LV.n]&&R[LV.n].m[LV.i]&&(R[LV.n].cf||!cqFor(LV.n,LV.i).length)){const x=R[LV.n].m[LV.i];if(LV.sc&&(LV.sc[0]!=x.hg||LV.sc[1]!=x.ag))LV.sc=[x.hg,x.ag]}
-  if(LV.H2&&!LV.rep&&!LV.fr&&R[LV.n]&&R[LV.n].m[LV.i]&&lvXk()!=LV.xk){LV.xk=lvXk();LV.x=R[LV.n].m[LV.i];lvResim();m=LV.m}
+  if(!LV.uni&&LV.H2&&!LV.rep&&!LV.fr&&R[LV.n]&&R[LV.n].m[LV.i]&&lvXk()!=LV.xk){LV.xk=lvXk();LV.x=R[LV.n].m[LV.i];lvResim();m=LV.m}
   /* açılışta gösterilen hazırlık kaydı lig kaydından farklıysa hemen lig kaydına geç */
   if(!LV.rep&&!LV.fr&&!LV.H2){const q=R[LV.n]||PV[LV.n],y=q&&q.m[LV.i];if(y&&y.in&&y!==LV.pvx){LV.pvx=y;if(lvSig(y)!==lvSig(LV.x)&&!mvNew(y)){lvSwap(y);m=LV.m}}}
   let h=0,wh=0;LV.w3=w;if(w<0&&w>-24&&!LV.spw){LV.spw=1;const x=LV.m&&LV.m.wx;0;if(SPK.can())SPK.ev('hi',{t:LV.TM[0].name,o:LV.TM[1].name},1);else if(SPK.st==1)LV.spw=0}
   if(w<0){LV.big=['MAÇ BAŞLIYOR',String(Math.ceil(-w)),LV.TM[0].name+' - '+LV.TM[1].name];h=1;wh=0}
   else{LV.big=null;if(!LV.go){LV.go=1;snd('whistle');lvSay(CM.ko[0](LV.TM[0].name,LV.TM[1].name),0,'ko');LV.st0=performance.now();wxSay()}
     if(w<D.h){h=1;wh=w}
-    else if(w<D.h+D.ht||(!LV.H2&&!(LV.rep||LV.fr||R[LV.n])&&w<D.h+D.ht+8)){h=1;wh=D.h;
+    else if(w<D.h+D.ht||(!LV.H2&&(LV.uni?!LV.fr&&!HTQ[LV.n]&&!R[LV.n]:!(LV.rep||LV.fr||R[LV.n])&&w<D.h+D.ht+8))){h=1;wh=D.h;
       if(!LV.ph){LV.ph=1;snd('whistle');lvSay(`İlk yarı sona erdi. Skor ${LV.sc[0]}–${LV.sc[1]}.`,0,'ht');lvHtOn()}
-      const k=Math.max(0,Math.ceil(D.h+D.ht-w)),ts=Math.floor(k/60)+':'+String(k%60).padStart(2,'0');LV.big=['DEVRE ARASI',ts,LV.own&&!LV.rep&&!LV.fr?'Taktik ve değişiklik süresi':''];if(LV.hid)$('#lvm span').innerHTML='⏱ Devre arası <b>'+ts+'</b>'}
+      const k=Math.max(0,Math.ceil(D.h+D.ht-w)),ts=Math.floor(k/60)+':'+String(k%60).padStart(2,'0');const lk=LV.uni&&!LV.fr&&k<=HTL,kt=LV.uni&&!LV.fr?Math.max(0,k-HTL):k,t2=Math.floor(kt/60)+':'+String(kt%60).padStart(2,'0');LV.big=['DEVRE ARASI',ts,lk?(k?'Kadrolar kilitlendi, ikinci yarı birazdan':'İkinci yarı bekleniyor, bağlantını kontrol et'):LV.own&&!LV.rep&&!LV.fr?'Taktik ve değişiklik için '+t2:''];if(lk&&LV.hid){lvBack();toast('Devre arası değişiklik süresi doldu')}if(lk&&$('#lvh').style.display!='none')$('#lvh').style.display='none';if(LV.hid)$('#lvm span').innerHTML='⏱ Değişiklik süresi <b>'+t2+'</b>'}
     else{if(!LV.H2){lvH2();m=LV.m;snd('whistle');lvSay('İkinci yarı başladı!',0,'ko2')}LV.ph=2;h=2;wh=Math.min(D.h,w-D.h-D.ht)}}
   if(LV.hid&&h&&!(LV.ph==1&&h==1&&w>=D.h)){const e=$('#lvm span');if(e)e.innerHTML='⚽ Maç sürüyor <b>'+meMin(LX.clk||0,h)+'</b>'}
   const sg=LV.sg[h-1];if(sg&&sg.length){
@@ -3847,16 +3897,20 @@ const LX={};
 #lvx .lxtac{background:var(--bg2,rgba(127,127,127,.08));border:1px solid var(--bd);border-radius:12px;padding:6px 8px;margin-bottom:6px}#lvx .lxtr{display:flex;align-items:center;gap:4px;margin:3px 0}#lvx .lxtr>span{width:52px;font-size:10.5px;font-weight:800;color:var(--mut);flex:none}#lvx .lxch{flex:1;min-width:0;font:700 10px 'DM Sans',sans-serif;padding:4px 2px;border-radius:999px;border:1px solid var(--bd);background:rgba(255,255,255,.04);color:var(--tx);white-space:nowrap;overflow:hidden;cursor:pointer}#lvx .lxch.on{background:var(--g);color:#06210f;border-color:var(--g)}#lvx .lxch.pd{outline:1.5px dashed #49c3ff;outline-offset:1px}#lvx .lxpd{font-size:11.5px;color:#9fd9ff;margin:0 2px 6px}`;document.head.appendChild(s)})();
 
 /* ---- canlı maçta kendi takımın: taktik + değişiklik (bir sonraki duran topta devreye girer) ---- */
-const lxSide=()=>LV.x&&LV.x.h==pid?0:1,lxCQ=()=>((CQD[LV.n+'_'+LV.i]||{})[lxSide()]||[]);
+const lxSide=()=>LV.x&&LV.x.h==pid?0:1,lxCQ=()=>((CQD[LV.n+'_'+LV.i]||{})[lxSide()]||[]),
+ /* ekranda gösterilecek komutlar: ortak akışta kesin işleme saatleriyle */lxCE=()=>LV.uni?(LV.eff||[]).filter(d=>d.s==lxSide()):lxCQ();
 const lvXk=()=>{const r=R[LV.n],x=r&&r.m[LV.i];return x?x.hg+','+x.ag+','+(r.cf||0):''};
 /* yeniden hesapta ekrandaki pozisyon yarıda kesilmesin: o ana kadarki ve oynanan sahne aynı kalır, sonrası yeni maçtan planlanır */
 function sgSplice(old,m,f0,f1,B,wh){if(!old||!old.length||wh<=0)return meSched(m,f0,f1,B);const P=mePos(old,wh),cur=P.s;if(!cur||cur.b>=f1-2)return meSched(m,f0,f1,B);
  const pre=old.filter(z=>z.r1<=cur.r1+1e-9),rest=Math.max(.5,B-cur.r1),tail=meSched(m,cur.b,f1,rest,cur.r1,cur.k=='hd'?cur.b:cur.b-1).map(z=>({...z,r0:z.r0+cur.r1,r1:z.r1+cur.r1}));return[...pre,...tail]}
-function lvResim(){if(!LV.on||LV.rep||(LV.fr&&!LV.cpc)||!LV.x)return;try{const x=LV.x,I1=lvIn(x,1),m=ME.create(I1,x.sd,true,cqFor(LV.n,LV.i));ME.runHalf(m,1);const D=LV.D,w=(Date.now()-LV.K)/1000,f1=m.F.length,sg0=w<D.h?sgSplice(LV.sg[0],m,0,f1,D.h,w):meSched(m,0,f1,D.h);
- if(LV.H2){const I2=lvIn(LV.x,2)||lvIn(LV.x,1);ME.runHalf(m,2,I2);const w2=w-D.h-D.ht;LV.sg[1]=w2>0&&w2<D.h?sgSplice(LV.sg[1],m,m.HS[1],m.F.length,D.h,w2):meSched(m,m.HS[1],m.F.length,D.h)}LV.sg[0]=sg0;LV.m=m;
+function lvResim(){if(!LV.on||LV.rep||(LV.fr&&!LV.cpc)||!LV.x)return;try{const x=LV.x,D=LV.D,w=(Date.now()-LV.K)/1000;let m;if(LV.uni){const st=lcRun(x,cqRaw(LV.n,LV.i),D,!!LV.H2);m=st.m;LV.m=m;LV.eff=st.eff;LV.sg=[st.sg[0],LV.H2?st.sg[1]:[]]}else{const I1=lvIn(x,1);m=ME.create(I1,x.sd,true,cqFor(LV.n,LV.i));ME.runHalf(m,1);const f1=m.F.length,sg0=w<D.h?sgSplice(LV.sg[0],m,0,f1,D.h,w):meSched(m,0,f1,D.h);
+ if(LV.H2){const I2=lvIn(LV.x,2)||lvIn(LV.x,1);ME.runHalf(m,2,I2);const w2=w-D.h-D.ht;LV.sg[1]=w2>0&&w2<D.h?sgSplice(LV.sg[1],m,m.HS[1],m.F.length,D.h,w2):meSched(m,m.HS[1],m.F.length,D.h)}LV.sg[0]=sg0;LV.m=m}
  /* ekrandaki kare ile işlenen olaylar hizalı kalsın: yeni plana göre geride kalan olaylar atlanmasın, skor kareye göre yeniden sayılsın */
  if(LV.fin){if(LV.sc)LV.sc=[0,1].map(z=>m.ev.filter(e=>e.t=='g'&&e.s==z).length)}else{try{let sg=null,wh=0;if(w<D.h){sg=LV.sg[0];wh=w}else if(LV.H2&&w>=D.h+D.ht){sg=LV.sg[1];wh=Math.min(D.h,w-D.h-D.ht)}if(sg&&sg.length){const cf=Math.floor(mePos(sg,wh).f);if(cf<LV.lk)LV.lk=cf}}catch(e){}if(LV.sc)LV.sc=[0,1].map(z=>m.log.filter(e=>e.t=='goal'&&e.s==z&&e.k-1<=LV.lk).length)}}catch(e){console.error(e)}}
-function lxCmd(o){if(!LV.on||LV.rep||LV.fin)return;const s=lxSide(),n=LV.n,i=LV.i,clk=(LX.clk||0);/* değişiklik, maçı izleyen diğer cihazlara ulaşabilsin diye biraz gecikmeli işler */let c=Math.round(clk+90);try{const w=(Date.now()-LV.K)/1000,D=LV.D;let sg=null,wh=0;if(w<D.h){sg=LV.sg[0];wh=w}else if(LV.H2&&w>=D.h+D.ht){sg=LV.sg[1];wh=Math.min(D.h,w-D.h-D.ht)}if(sg&&sg.length){const P=mePos(sg,wh);if(P.s&&LV.m.FC[P.s.b]!=null)c=Math.max(c,Math.round(LV.m.FC[P.s.b])+60)}}catch(e){}const l=[...lxCQ(),{...o,c}],key=n+'_'+i;
+/* ortak akışta komut, diğer telefonlara ulaşabilsin diye 5 sn sonrasına yazılır; oynanan sahne bitince herkeste aynı anda işler */
+function lxCmdU(o){const D=LV.D,t2=D.h+D.ht,w0=(Date.now()-LV.K)/1000,s=lxSide(),n=LV.n,i=LV.i,key=n+'_'+i;let w=Math.max(.5,w0+5);if(!LV.fr&&w0>=D.h&&w0<t2)return toast('Devre arasında değişiklik için 🧠 Taktik düğmesini kullan');if(w0>t2+D.h-9)return snd('err'),toast('Maç bitiyor, değişiklik için geç kaldın');if(w>=D.h&&w<t2+.5)w=t2+.5;
+ const l=[...lxCQ(),{...o,w:Math.round(w*10)/10}];CQD={...CQD,[key]:{...(CQD[key]||{}),[s]:l}};W('/cmd/q'+n+'_'+i+'_'+s,{n,i,s,l});LX.sel=null;snd('ok');toast(o.k=='sub'?'🔁 Değişiklik bu pozisyon bitince, ilk duran topta yapılacak':'🧠 Taktik bu pozisyon bitince devreye girecek');lvResim();lxRender(1)}
+function lxCmd(o){if(!LV.on||LV.rep||LV.fin)return;if(LV.uni)return lxCmdU(o);const s=lxSide(),n=LV.n,i=LV.i,clk=(LX.clk||0);/* değişiklik, maçı izleyen diğer cihazlara ulaşabilsin diye biraz gecikmeli işler */let c=Math.round(clk+90);try{const w=(Date.now()-LV.K)/1000,D=LV.D;let sg=null,wh=0;if(w<D.h){sg=LV.sg[0];wh=w}else if(LV.H2&&w>=D.h+D.ht){sg=LV.sg[1];wh=Math.min(D.h,w-D.h-D.ht)}if(sg&&sg.length){const P=mePos(sg,wh);if(P.s&&LV.m.FC[P.s.b]!=null)c=Math.max(c,Math.round(LV.m.FC[P.s.b])+60)}}catch(e){}const l=[...lxCQ(),{...o,c}],key=n+'_'+i;
  CQD={...CQD,[key]:{...(CQD[key]||{}),[s]:l}};W('/cmd/q'+n+'_'+i+'_'+s,{n,i,s,l});
  LX.sel=null;snd('ok');toast(o.k=='sub'?'🔁 Değişiklik bu pozisyon bitince, ilk duran topta yapılacak':'🧠 Taktik bu pozisyon bitince devreye girecek');lvResim();lxRender(1)}
 /* menajer varlık sinyali: canlı ekran açıkken ~1 gerçek dakikalık 'buradayım' kaydı yenilenir; kesilirse asistan devralır */
@@ -3865,6 +3919,8 @@ function clkAtW(w){const D=LV.D,m=LV.m;if(!m||!m.FC||!m.FC.length)return 0;const
  if(w<D.h){const P=mePos(LV.sg[0]||[],Math.max(0,w));return fc(P.f)}const e1=fc((m.HS&&m.HS[1]?m.HS[1]:m.FC.length)-1);if(w<D.h+D.ht)return e1;
  if(LV.H2&&LV.sg[1]&&LV.sg[1].length){const P=mePos(LV.sg[1],Math.min(D.h,w-D.h-D.ht));return Math.max(e1,fc(P.f))}return Math.max(e1,2700+(w-D.h-D.ht)/D.h*2950)}
 function lxHb(){if(!LV.on||!LV.own||LV.rep||(LV.fr&&!LV.cpc)||LV.fin||document.hidden)return;const w=(Date.now()-LV.K)/1000,l=lxCQ(),hb=l.filter(d=>d.k=='hb'),last=hb.length?hb[hb.length-1].u:-1;
+ /* ortak akış: asistan yalnızca ikinci yarıda devreye girdiği için varlık kaydı da yalnızca ikinci yarıda tutulur */
+ if(LV.uni){const D=LV.D,t2=D.h+D.ht;if(!LV.H2||w<t2||w>t2+D.h-12||!((lvIn(LV.x,2)||lvIn(LV.x,1))[lxSide()].tc||{}).as||last>=clkAtW(Math.min(t2+D.h,w+40)))return;const s=lxSide(),n=LV.n,i=LV.i,key=n+'_'+i,nl=[...l,{k:'hb',w:Math.round((w+5)*10)/10,u:Math.round(clkAtW(Math.min(t2+D.h,w+100)))+60}];CQD={...CQD,[key]:{...(CQD[key]||{}),[s]:nl}};W('/cmd/q'+n+'_'+i+'_'+s,{n,i,s,l:nl});return lvResim()}
  /* kayıt, ekranda önümüzdeki ~40 sn içinde oynanacak maç anını kapsıyorsa yenilemeye gerek yok */
  if(last>=clkAtW(w+40))return;
  const s=lxSide(),n=LV.n,i=LV.i,key=n+'_'+i,u=Math.round(clkAtW(w+80))+60,nl=[...l,{k:'hb',c:Math.round(LX.clk||0),u}];CQD={...CQD,[key]:{...(CQD[key]||{}),[s]:nl}};W('/cmd/q'+n+'_'+i+'_'+s,{n,i,s,l:nl});lvResim()}
@@ -3924,8 +3980,9 @@ function chemCard(t,xs){const c=chemOf(t,xs),col=c.v>=75?'var(--g)':c.v>=55?'#ff
 function capCard(){const t=my();if(!t||!L||L.status!='play')return'';const n=txRecent(t);if(n<6)return'';const cp=t.sp&&P[t.sp.cap]?P[t.sp.cap]:(xi(t)[0]||{}).p;const nm=cp&&cp.n?sn(cp.n):'Kaptan';
  return`<div class="card" style="border-color:#ff8a7a"><b>🗣️ Kaptan ${esc(nm)}</b><p class="small" style="margin:6px 0 0">“Hocam, son maçtan beri ${n} oyuncu gelip gitti. Soyunma odasında kimse kimseyi tanımıyor, takımın havası bozuldu. Biraz istikrar lazım, bu kadroya güvenelim.”</p><p class="mut small" style="margin:6px 0 0">Kadro uyumu ve oyuncu moralleri düşük. Bir sonraki lig maçından sonra toparlanır.</p></div>`}
 /* ===== SÜRÜM KONTROLÜ: herkes aynı sürümde olmalı (sonuçları lobi kurucusunun cihazı hesaplar) ===== */
-const APPV=20261222.10;
+const APPV=20261222.11;
 const UPDN=[
+ {v:20261222.11,d:'22 Aralık',n:['Canlı maçta herkes aynı saniyede aynı dakikayı ve aynı skoru görüyor; skor sonradan değişmiyor','Devre arası değişiklikleri ikinci yarıdan 8 saniye önce kilitleniyor ve ikinci yarı herkeste bu kadrolarla başlıyor','Maç sonucu, ekranda izlenen maçın aynısı olarak kaydediliyor']},
  {v:20261222.10,d:'22 Aralık',n:['Bir mevkide ilk 11 dışında en çok 1 oyuncu kaldıysa o mevkiden oyuncu satılamaz ve satılık listesine konamaz','Bu mevkiden oyuncuna teklif gelirse neden satılamadığı teklifte yazar']},
  {v:20261222.09,d:'22 Aralık',n:['Yeni erkek spiker: gerçek maç gibi heyecanlı anlatım, oyuncu adları, uzun gol haykırışı','Korner, serbest vuruş ve taç gibi duran toplarda anlatım artık doğru','Kaleci dalışları yenilendi: sıçrama, topa uzanma, yere düşme ve ayağa kalkma gerçekçi, havada asılı kalmıyor']},
  {v:20261222.08,d:'22 Aralık',n:['Taktikte penaltı, serbest vuruş ve korner için en iyi 5 oyuncu puanlarıyla sıralanıyor']},
@@ -3987,7 +4044,7 @@ function fmTick(force){if(!L||L.status!='play')return;const now=Date.now();
   /* sonucu kabul eden menajerin cihazı hesaplar; o yoksa isteyen 20 sn sonra hesaplar */
   if(d.st=='acc'&&!d.x&&now>=d.t0-1500&&(d.to==pid||(d.from==pid&&now>d.t0+20000))){const H=T[d.from],A=T[d.to];if(H&&A){try{const x=sim(H,A,d.sd);const n={...d,x:{...x,h:d.from,a:d.to}};FMQ={...FMQ,[d.id]:n};W('/fm/'+d.id,n)}catch(e){console.error(e)}}}
   /* maç bitince menajerlerin canlı değişiklikleriyle sonuç kesinleşir */
-  if(d.st=='acc'&&d.x&&!d.cf&&d.x.in&&now>=d.t0+mDur()*1000+3000&&(d.to==pid||(d.from==pid&&now>d.t0+mDur()*1000+25000))){const q=cqFor(fmN(d.id),0);if(q.length){try{const x2=simRe(d.x,q),n={...d,x:{...x2,h:d.from,a:d.to},cf:1};FMQ={...FMQ,[d.id]:n};W('/fm/'+d.id,n)}catch(e){console.error(e)}}}
+  if(d.st=='acc'&&d.x&&!d.cf&&d.x.in&&now>=d.t0+mDur()*1000+3000&&(d.to==pid||(d.from==pid&&now>d.t0+mDur()*1000+25000))){const q=cqFor(fmN(d.id),0);if(q.length){try{const ef=uniX(d.x)?lcRun(d.x,cqRaw(fmN(d.id),0),lvD(),true).eff:q,x2={...simRe(d.x,ef),...(uniX(d.x)?{cqe:ef}:{})},n={...d,x:{...x2,h:d.from,a:d.to},cf:1};FMQ={...FMQ,[d.id]:n};W('/fm/'+d.id,n)}catch(e){console.error(e)}}}
   if(d.st=='acc'&&d.x&&(d.from==pid||d.to==pid)&&now>=d.t0&&now<d.t0+mDur()*1000&&!(V.fmA||(V.fmA={}))[d.id]){V.fmA[d.id]=1;snd('whistle');toast('🤝 Dostluk maçı başladı! İzlemek için Maçlar sekmesine ya da ana sayfaya bak.');if(V.s=='hub'&&!LV.on)render()}});
  /* gelen istek: karşı tarafın ekranında hemen açılır */
  const inc=Object.values(FMQ).find(d=>d.to==pid&&d.st=='req'&&now-d.ts<180000&&!(V.fmS||(V.fmS={}))[d.id]),m=$('#modal');
@@ -4013,7 +4070,7 @@ function lxSel(k){LX.sel=LX.sel===k?null:k;snd('click');lxRender(1)}
 function lxSub(bid){if(LX.sel==null)return toast('Önce sahadan çıkacak oyuncuya dokun');const s=lxSide(),I=lvIn(LV.x,LV.H2?2:1)||lvIn(LV.x,1),all=[...I[s].pl,...(I[s].bn||[]),...(LV.m.IN[s].pl||[])],sl=LX.slot[s][LX.sel],o=all.find(p=>p.n==sl.n);
  if(!o)return;if(sl.rc)return toast('Kırmızı kart gören oyuncu değiştirilemez');lxCmd({k:'sub',o:o.id,i:bid})}
 function lxTac(k,v){const s=lxSide();lxCmd({k:'tac',v:{[k]:v}})}
-function lxOwn(){const s=lxSide(),m=LV.m,I0=lvIn(LV.x,1),bn=(I0[s].bn||[]),q=lxCQ(),clk=LX.clk||0,pend=q.filter(d=>d.c>clk||!LX.done?.(d)),
+function lxOwn(){const s=lxSide(),m=LV.m,I0=lvIn(LV.x,1),bn=(I0[s].bn||[]),q=lxCE(),clk=LX.clk||0,pend=q.filter(d=>d.c>clk||!LX.done?.(d)),
  used=new Set(),onN=new Set(LX.slot[s].map(z=>z.n));q.forEach(d=>{if(d.k=='sub'||d.k=='inj')used.add(d.i)});
  const nsub=(LX.nsub&&LX.nsub[s])||0,qp=q.filter(d=>d.k=='sub'&&d.c>clk).length,tc={...((I0[s]||{}).tc||{})};q.filter(d=>d.k=='tac'&&d.c<=clk).forEach(d=>Object.assign(tc,d.v));const tp={};q.filter(d=>d.k=='tac'&&d.c>clk).forEach(d=>Object.assign(tp,d.v));
  const row=(k,lb,opts)=>`<div class="lxtr"><span>${lb}</span>${opts.map(([v,l])=>`<button class="lxch ${(tp[k]??tc[k]??1)==v?'on':''} ${tp[k]==v?'pd':''}" onclick="lxTac('${k}',${v})">${l}</button>`).join('')}</div>`;
