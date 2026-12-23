@@ -1185,7 +1185,7 @@ function behind(m,j){
 /* skor baskısı: -1 (önde, oyunu soğutur) .. +1 (geride, yüklenir) */
 function urgS(m,s){if(!m.v7||m.half!=2||m.c<4200)return 0;const d=m.score[s]-m.score[1-s],u=cl((m.c-4200)/1200,0,1);return d==0?0:d<0?(d>=-2?u:u*.4):(d<=2?-u:-u*.4)}
 function create0(IN,seed,rec){
-  const m={v2:((IN[0]&&IN[0].mv)||0)>=2,v3:((IN[0]&&IN[0].mv)||0)>=3,v4:((IN[0]&&IN[0].mv)||0)>=4,v5:((IN[0]&&IN[0].mv)||0)>=5,v7:((IN[0]&&IN[0].mv)||0)>=7,ur:[0,0],fkR:null,sqs:[],r:rngf(seed),IN,rec:!!rec,c:0,tk:0,half:1,dir:[1,-1],
+  const m={v2:((IN[0]&&IN[0].mv)||0)>=2,v3:((IN[0]&&IN[0].mv)||0)>=3,v4:((IN[0]&&IN[0].mv)||0)>=4,v5:((IN[0]&&IN[0].mv)||0)>=5,v7:((IN[0]&&IN[0].mv)||0)>=7,v8:((IN[0]&&IN[0].mv)||0)>=8,ur:[0,0],fkR:null,sqs:[],r:rngf(seed),IN,rec:!!rec,c:0,tk:0,half:1,dir:[1,-1],
     px:new Float64Array(22),py:new Float64Array(22),vx:new Float64Array(22),vy:new Float64Array(22),
     hx:new Float64Array(22),hy:new Float64Array(22),on:new Uint8Array(22),stam:new Float64Array(22).fill(1),ld:new Float64Array(22),stS:[],
     nsub:[0,0],usedBn:new Set(),repl:{},
@@ -1467,9 +1467,9 @@ function move(m,i){
   const v=sq(m.vx[i]*m.vx[i]+m.vy[i]*m.vy[i]);
   /* yorgunluk */
   const r=v/p.vmax,pm=1+.6*((m.TC[p.t].p??1)-1)*(m.ctl!==p.t?1:0);
-  m.stam[i]=cl(m.stam[i]-(r*r*4.4e-5*(1.45-(.4*p.phy+.6*cvA(p.d.sta))/100)*(p.sk.has('eng')?.75:1)*(p.sk.has('w_sta')?1.25:1)*pm*m.wx.st*(m.v7?V7.ft:1))+(r<.3?1.2e-5:0),.25,1);
+  m.stam[i]=cl(m.stam[i]-(r*r*4.4e-5*(1.45-(.4*p.phy+.6*cvA(p.d.sta))/100)*(p.sk.has('eng')?.75:1)*(p.sk.has('w_sta')?1.25:1)*pm*m.wx.st*(m.v7?V7.ft:1))*(m.v8&&p.g=='G'?.2:1)+(r<.3?1.2e-5:0),.25,1);
   /* birikmiş yorgunluk (yeni maçlarda): dinlenmeyle geri gelmez, ikinci yarının sonlarına doğru oyuncuyu yavaşlatır; taze giren oyuncu fark yaratır */
-  if(m.IN[p.t].tc.as){m.ld[i]+=(.25+r*r*(m.v7?V7.ft:1))*(1.45-(.4*p.phy+.6*cvA(p.d.sta))/100)*(p.sk.has('eng')?.75:1)*(p.sk.has('w_sta')?1.25:1)*pm*m.wx.st;const cap=1-m.ld[i]*LDK;if(m.stam[i]>cap)m.stam[i]=cap<.25?.25:cap}
+  if(m.IN[p.t].tc.as){m.ld[i]+=(m.v8&&p.g=='G'?.2:1)*(.25+r*r*(m.v7?V7.ft:1))*(1.45-(.4*p.phy+.6*cvA(p.d.sta))/100)*(p.sk.has('eng')?.75:1)*(p.sk.has('w_sta')?1.25:1)*pm*m.wx.st;const cap=1-m.ld[i]*LDK;if(m.stam[i]>cap)m.stam[i]=cap<.25?.25:cap}
   /* yön: hızla, durağansa topa bak */
   let hx,hy;
   if(v>1){hx=m.vx[i]/v;hy=m.vy[i]/v}else{const u=nrm(m.bx-m.px[i],m.by-m.py[i]);hx=u[0];hy=u[1]}
@@ -2352,7 +2352,7 @@ function chemOf(t,xs){xs=xs||xi(t);const pl=xs.filter(e=>e.p&&e.p.id>=0),ff=t.ta
 const chemM=v=>.97+.06*(v/100);
 function mkIn(t){const xs=xi(t),c=t.tac||{},sp=t.sp||{},pi=t.pi||{},ids=new Set(xs.map(e=>e.p.id)),onP=id=>ids.has(id)?id:-1;let CH=null;try{CH=chemOf(t,xs)}catch(er){CH=null}const cm=CH?chemM(CH.v):1,bdOf=e=>{if(e.p.id<0)return null;const o={};xs.forEach(z=>{if(z!==e&&z.p.id>=0&&bNb(c.f,e.i,z.i)){const l=bLv(bondC(e.p.id,z.p.id));if(l)o[z.p.id]=l}});return Object.keys(o).length?o:null};
  const bn=(t.sq||[]).map(i=>P[i]).filter(p=>p&&!ids.has(p.id)&&!(unav(p))).sort((a,b)=>b.o-a.o).slice(0,9).map(p=>({id:p.id,n:p.n,g:p.pos,tr:p.tr,...(p.dx&&Object.keys(p.dx).length?{dx:p.dx}:{}),ps:p.ps||[p.pos],a:p.a.map(v=>Math.round(v*morM(p))),sk:p.sk||[],rk:'',rn:'',rm:{m:[1,1,1],sh:1,as:1,fo:1,cv:1,ij:1,gm:1,dy:0},age:p.age||27}));
- return{mv:7,tc:{as:1,...(CH?{ch:CH.v}:{}),f:F[c.f]?c.f:'4-4-2',m:c.m??1,p:c.p??1,t:c.t??1,l:c.l??1,...(c.bs?{bs:c.bs}:{}),...(c.fz?{fz:c.fz}:{}),pk:onP(sp.pk??-1),fk:onP(sp.fk??-1),co:onP(sp.co??-1)},pl:xs.map(e=>({id:e.p.id,n:e.p.n,g:e.g,q:e.p.pos,tr:e.p.tr,...(e.p.dx&&Object.keys(e.p.dx).length?{dx:e.p.dx}:{}),a:((fm)=>e.p.a.map((v,k)=>Math.round(ea(e,k)*morM(e.p)*cm*fm[k])))(fatM(e.p)),...(bdOf(e)?{bd:bdOf(e)}:{}),sk:e.p.sk||[],rk:e.ro.k,rn:/0$/.test(e.ro.k)?'':e.ro.s,rm:{m:e.ro.m,sh:e.ro.sh,as:e.ro.as,fo:e.ro.fo,cv:e.ro.cv,ij:e.ro.ij,gm:e.ro.gm,dy:e.ro.dy},age:e.p.age||27,...(FTK(e.p)>0?{ft:Math.round(FTK(e.p)*1000)/1000}:{}),...(pi['s'+e.i]?{pi:pi['s'+e.i]}:{})})),bn}}
+ return{mv:Date.now()>=MV8T?8:7,tc:{as:1,...(CH?{ch:CH.v}:{}),f:F[c.f]?c.f:'4-4-2',m:c.m??1,p:c.p??1,t:c.t??1,l:c.l??1,...(c.bs?{bs:c.bs}:{}),...(c.fz?{fz:c.fz}:{}),pk:onP(sp.pk??-1),fk:onP(sp.fk??-1),co:onP(sp.co??-1)},pl:xs.map(e=>({id:e.p.id,n:e.p.n,g:e.g,q:e.p.pos,tr:e.p.tr,...(e.p.dx&&Object.keys(e.p.dx).length?{dx:e.p.dx}:{}),a:((fm)=>e.p.a.map((v,k)=>Math.round(ea(e,k)*morM(e.p)*cm*fm[k])))(fatM(e.p)),...(bdOf(e)?{bd:bdOf(e)}:{}),sk:e.p.sk||[],rk:e.ro.k,rn:/0$/.test(e.ro.k)?'':e.ro.s,rm:{m:e.ro.m,sh:e.ro.sh,as:e.ro.as,fo:e.ro.fo,cv:e.ro.cv,ij:e.ro.ij,gm:e.ro.gm,dy:e.ro.dy},age:e.p.age||27,...(FTK(e.p)>0?{ft:Math.round(FTK(e.p)*1000)/1000}:{}),...(pi['s'+e.i]?{pi:pi['s'+e.i]}:{})})),bn}}
 /* maç başında yalnızca motor girdisi saklanır; canlı yayın bunu kendi cihazında simüle eder */
 function pre(H,Aw,seed){return{in:{h1:mkIn(H),a1:mkIn(Aw)},sd:seed}}
 function sim(H,Aw,seed,H2,A2,PI,CQ,I2X){
@@ -2562,7 +2562,8 @@ dropL=c=>{try{localStorage.myL=JSON.stringify(myL().filter(x=>x.c!=c))}catch(e){
 setH=c=>{try{history.replaceState(null,'',location.pathname+location.search+(c?'#'+c:''))}catch(e){}};
 let db=null,code='',L=null,T={},R={},PV={},CP={},CU={},C={},solo=false,unsub=[],V={s:'menu',tab:'home',pos:'*',sub:'mk',club:'*',sort:'o',sel:null,lim:40,nr:null,ch:0},D={};
 const W=(p,d)=>{if(db&&!solo)db.doc('leagues/'+code+p).set(d).catch(()=>toast('Kayıt hatası, bağlantını kontrol et'))},
-DELD=p=>{if(db&&!solo)try{db.doc('leagues/'+code+p).delete().catch(()=>{})}catch(e){}},putL=o=>{L=o;W('',o)},putT=(i,o)=>{try{const q=T[i];if(q&&o&&!o.bot&&!q.bot&&Array.isArray(q.sq)&&Array.isArray(o.sq)){const nw=o.sq.filter(x=>!q.sq.includes(x)&&!(P[x]&&P[x].yt)),a={...(q.aq||{}),...(o.aq||{})};if(L&&L.status=='play')nw.forEach(x=>a[x]=finN());if(nw.length&&!o.lu&&q.tac&&q.sq.length>=11){try{o={...o,lu:fill(q,[])}}catch(e){}}Object.keys(a).forEach(k=>{if(!o.sq.includes(+k)||finN()-a[k]>=aqN())delete a[k]});if(nw.length||q.aq||o.aq)o={...o,aq:a};if(L&&L.status=='play'){q.sq.filter(x=>!o.sq.includes(x)).forEach(x=>o={...o,sd:sdAdd(o,x)});if(o.scr)o={...o,scr:o.scr.filter(r=>!o.sq.includes(r.id)&&!((o.sd||{})[r.id]>=r.ts))}}}}catch(e){}T={...T,[i]:o};W('/teams/'+i,o)},putR=(n,o)=>{R={...R,[n]:o};W('/rounds/r'+n,o)},putC=(k,o)=>{CP={...CP,[k]:o};W('/camp/c'+k,o)};/* Maçın hazırlık kaydı (kadro, taktik, motor sürümü): ligde herkes aynı kaydı oynasın diye ilk yazan geçerlidir, sonradan üzerine yazılmaz */
+DELD=p=>{if(db&&!solo)try{db.doc('leagues/'+code+p).delete().catch(()=>{})}catch(e){}},putL=o=>{L=o;W('',o)},putT=(i,o)=>{try{const q=T[i];if(q&&o&&!o.bot&&!q.bot&&Array.isArray(q.sq)&&Array.isArray(o.sq)){const nw=o.sq.filter(x=>!q.sq.includes(x)&&!(P[x]&&P[x].yt)),a={...(q.aq||{}),...(o.aq||{})};if(L&&L.status=='play')nw.forEach(x=>a[x]=finN());if(nw.length&&!o.lu&&q.tac&&q.sq.length>=11){try{o={...o,lu:fill(q,[])}}catch(e){}}Object.keys(a).forEach(k=>{if(!o.sq.includes(+k)||finN()-a[k]>=aqN())delete a[k]});if(nw.length||q.aq||o.aq)o={...o,aq:a};
+ /* nf: oyuncunun takıma katıldığı ana kadar biten maç sayısı; üst üste maç yorgunluğu buradan sonra sayılır */if(L&&L.status=='play'){const f={...(q.aq||{}),...(q.nf||{}),...(o.nf||{})},fn=finN();nw.forEach(x=>f[x]=fn);Object.keys(f).forEach(k=>{if(!o.sq.includes(+k)||!P[k]||P[k].st<fn-f[k]-1&&!nw.includes(+k))delete f[k]});if(Object.keys(f).length||q.nf||o.nf)o={...o,nf:f}}if(L&&L.status=='play'){q.sq.filter(x=>!o.sq.includes(x)).forEach(x=>o={...o,sd:sdAdd(o,x)});if(o.scr)o={...o,scr:o.scr.filter(r=>!o.sq.includes(r.id)&&!((o.sd||{})[r.id]>=r.ts))}}}}catch(e){}T={...T,[i]:o};W('/teams/'+i,o)},putR=(n,o)=>{R={...R,[n]:o};W('/rounds/r'+n,o)},putC=(k,o)=>{CP={...CP,[k]:o};W('/camp/c'+k,o)};/* Maçın hazırlık kaydı (kadro, taktik, motor sürümü): ligde herkes aynı kaydı oynasın diye ilk yazan geçerlidir, sonradan üzerine yazılmaz */
 const PVJ={},putV=(n,o)=>{const set=v=>{if(!PV[n])PV={...PV,[n]:v}},cd=code,dc=db&&!solo?db.doc('leagues/'+code+'/pre/r'+n):null;if(!dc||!dc.first){PV={...PV,[n]:o};W('/pre/r'+n,o);return}
  if(PVJ[n])return;PVJ[n]=1;dc.first(o).then(v=>{delete PVJ[n];if(code!=cd)return;PV={...PV,[n]:v};newRound();if(V.s=='hub')render()}).catch(e=>{console.error(e);setTimeout(()=>{delete PVJ[n]},4000)})};
 /* Online veritabanı: Claude içinde açılırsa Claude'un veritabanı, GitHub Pages gibi bir sitede Firebase (firebase-config.js) */
@@ -2744,7 +2745,8 @@ function render(){if(window.__dndOn&&V.s=='hub'){window.__dndPend=1;return}posFi
 function upd(){if(!L)return;applyProg();try{pubUp()}catch(e){}if(L.status=='play'&&V.s=='team'){V.nr=Object.keys(R).length;return go('hub')}if(V.s=='team')lobby();else if(V.s=='hub'){newRound();render()}champ()}
 function proc(...A){const o=SCX;SCX='L';try{return proc0(...A)}finally{SCX=o}}
 /* bu sayfanın bildiği en yeni maç motoru; daha yenisiyle hazırlanan maçı eski sayfa yanlış oynatacağı için hesaplamaz ve yenileme ister */
-const MVM=7,mvNew=x=>!!(x&&x.in&&x.in.h1&&(x.in.h1.mv||0)>MVM);
+/* motor 8, 24 Aralık 2026 00:00 (TSİ) sonrasında hazırlanan maçlarda başlar: gün içinde herkes yenilemiş olsun */
+const MV8T=Date.UTC(2026,11,23,21);const MVM=8,mvNew=x=>!!(x&&x.in&&x.in.h1&&(x.in.h1.mv||0)>MVM);
 function proc0(){if(!L||L.status!='play'||!L.fx.length||V.s!='hub')return;const sl=slots(),now=Date.now(),d=lvD(),hk=solo||isAuth();
 for(let n=0;n<sl.length;n++){if(R[n])continue;const t1=sl[n],tf=t1+(d.cd+d.h+d.ht)*1000,te=tf+d.h*1000;
 if(PV[n]&&uniX(PV[n].m[0])){if(!(now>=tf-12000))continue;proc6(n,tf,te,now,hk);continue}
@@ -4315,15 +4317,18 @@ const FATC=v=>v>=.96?'#22c55e':v>=.93?'#a3e635':v>=.9?'#facc15':v>=.87?'#fb923c'
    (HIZ ve FİZ daha çok, şut ve pas daha az). */
 function fatRs(p){if(!p||!p.a||p.id<0)return 0;try{const d=DA(p.n,p.pos,p.a,p.age,p.sk||[],p.tr,p.dx||{}),f=.45*d.sta+.2*d.str+.1*d.bal+.25*(p.a[5]/5),w=new Set([...(p.sk||[]),...dsk(d,p.pos),...dwk(d,p.pos)]),ag=p.age||27;
  return cl((f-11.5)/5+(w.has('eng')?.25:0)-(w.has('w_sta')?.3:0)-Math.min(.5,Math.max(0,ag-30)*.1)+(ag<=22?.15:0),-1,1)}catch(e){return 0}}
-function fatPar(p){const r=fatRs(p);return{r,th:4+2.2*r,rt:.022*(1-.4*r),cap:.22*(1-.3*r)}}
-function FTK(p){const n=(p&&p.st)||0;if(n<=0)return 0;const q=fatPar(p);return Math.min(q.cap,Math.max(0,(n-q.th)*q.rt))}
+function fatPar(p){const r=fatRs(p);/* kaleci çok zor yorulur: 14 maça kadar hiç, sonra çok yavaş, en çok %6 */if(p&&p.pos=='G')return{r,th:14+4*r,rt:.006*(1-.4*r),cap:.06*(1-.3*r)};return{r,th:4+2.2*r,rt:.022*(1-.4*r),cap:.22*(1-.3*r)}}
+/* oyuncunun şimdiki takımında üst üste oynadığı maç: yeni transfer dinç başlar */
+let NFC={T:null,R:null,m:null};
+function stF(p){const n=(p&&p.st)||0;if(n<=0||!L||L.status!='play')return n;if(NFC.T!==T||NFC.R!==R||Date.now()-NFC.t>2000){const m={},fn=finN();Object.values(T).forEach(t=>{if(!t||t.bot)return;const f={...(t.aq||{}),...(t.nf||{})};Object.keys(f).forEach(k=>{if((t.sq||[]).includes(+k))m[k]=Math.max(0,fn-f[k])})});NFC={T,R,m,t:Date.now()}}const c=NFC.m[p.id];return c==null?n:Math.min(n,c)}
+function FTK(p){const n=stF(p);if(n<=0)return 0;const q=fatPar(p);return Math.min(q.cap,Math.max(0,(n-q.th)*q.rt))}
 const FATW=[1.25,.85,.85,.9,.95,1.25];
 function fatM(p){const f=FTK(p);return FATW.map(w=>1-f*.4*w)}
 const fatPerf=p=>Math.round(FTK(p)*40),
  fatNm=r=>r>=.5?'çok dayanıklı':r>=.15?'dayanıklı':r>-.15?'ortalama':r>-.5?'çabuk yorulur':'çok çabuk yorulur';
-function fatInfo(p){if(!p||p.id<0)return'';const q=fatPar(p),f=FTK(p);return`<div class="mut small" style="margin-top:6px">🫁 Yorgunluk direnci: <b style="color:var(--tx)">${fatNm(q.r)}</b> · üst üste ${Math.floor(q.th)+1}. maçtan itibaren yorulur${f>0?` · şu an ${p.st} maç üst üste, performans −%${fatPerf(p)}`:''}</div>`}
-function fatC(p){const f=FTK(p);if(f<=0)return'';const v=1-f;return`<span class="fatb" style="margin-top:1px"><i class="lfat" style="background:${FATC(v)};margin-left:0" title="Üst üste ${p.st} maç · maça %${Math.round(v*100)} kondisyonla başlar · performans −%${fatPerf(p)}${f>=.06?' · dinlenmeli':''}">🫁</i></span>`}
-function restCard(xs){const l=xs.filter(e=>e&&e.p&&e.p.id>=0&&FTK(e.p)>=.06).sort((a,b)=>FTK(b.p)-FTK(a.p));if(!l.length)return'';return`<div class="card" style="border-color:#fb923c"><b>😮‍💨 Dinlenmesi gerekenler</b><div class="small" style="margin-top:6px">${l.map(e=>`<div class="row sp" style="padding:3px 0"><span>${esc(sn(e.p.n))} <small class="mut">${fatNm(fatRs(e.p))}</small></span><span class="mut">${e.p.st} maç üst üste · %${Math.round((1-FTK(e.p))*100)} kondisyon · performans −%${fatPerf(e.p)}</span></div>`).join('')}</div><p class="mut small" style="margin:6px 0 0">Yorulma hızı oyuncunun Dayanıklılık, Güç, Denge ve FİZ özelliklerine bağlıdır. Bir maç yedekte bırakırsan yorgunluk tamamen geçer. Yedekler maça tam dinç başlar.</p></div>`}
+function fatInfo(p){if(!p||p.id<0)return'';const q=fatPar(p),f=FTK(p);return`<div class="mut small" style="margin-top:6px">🫁 Yorgunluk direnci: <b style="color:var(--tx)">${p.pos=='G'?'kaleci, çok zor yorulur':fatNm(q.r)}</b> · üst üste ${Math.floor(q.th)+1}. maçtan itibaren yorulur${f>0?` · şu an ${stF(p)} maç üst üste, performans −%${fatPerf(p)}`:''}</div>`}
+function fatC(p){const f=FTK(p);if(f<=0)return'';const v=1-f;return`<span class="fatb" style="margin-top:1px"><i class="lfat" style="background:${FATC(v)};margin-left:0" title="Üst üste ${stF(p)} maç · maça %${Math.round(v*100)} kondisyonla başlar · performans −%${fatPerf(p)}${f>=.06?' · dinlenmeli':''}">🫁</i></span>`}
+function restCard(xs){const l=xs.filter(e=>e&&e.p&&e.p.id>=0&&FTK(e.p)>=.06).sort((a,b)=>FTK(b.p)-FTK(a.p));if(!l.length)return'';return`<div class="card" style="border-color:#fb923c"><b>😮‍💨 Dinlenmesi gerekenler</b><div class="small" style="margin-top:6px">${l.map(e=>`<div class="row sp" style="padding:3px 0"><span>${esc(sn(e.p.n))} <small class="mut">${fatNm(fatRs(e.p))}</small></span><span class="mut">${stF(e.p)} maç üst üste · %${Math.round((1-FTK(e.p))*100)} kondisyon · performans −%${fatPerf(e.p)}</span></div>`).join('')}</div><p class="mut small" style="margin:6px 0 0">Yorulma hızı oyuncunun Dayanıklılık, Güç, Denge ve FİZ özelliklerine bağlıdır. Bir maç yedekte bırakırsan yorgunluk tamamen geçer. Yedekler maça tam dinç başlar.</p></div>`}
 function fatL(j){const v=fatSlot(j);return v==null?'':`<i class="lfat" style="background:${FATC(v)}" title="Kondisyon %${Math.round(v*100)}">🫁</i>`}
 function fatB(id){const v=liveFat(id);if(v==null)return'';const c=FATC(v);return`<span class="fatb" style="color:${c}">⚡${Math.round(v*100)}%</span>`}
 /* sahada bağlı oyuncular arasına çizgi: ince beyaz 🔗, altın 🔗🔗, kalın yeşil 🔗🔗🔗; seçili oyuncunun bağları öne çıkar */
@@ -4355,8 +4360,9 @@ function chemCard(t,xs){const c=chemOf(t,xs),col=c.v>=75?'var(--g)':c.v>=55?'#ff
 function capCard(){const t=my();if(!t||!L||L.status!='play')return'';const n=txRecent(t);if(n<6)return'';const cp=t.sp&&P[t.sp.cap]?P[t.sp.cap]:(xi(t)[0]||{}).p;const nm=cp&&cp.n?sn(cp.n):'Kaptan';
  return`<div class="card" style="border-color:#ff8a7a"><b>🗣️ Kaptan ${esc(nm)}</b><p class="small" style="margin:6px 0 0">“Hocam, son maçtan beri ${n} oyuncu gelip gitti. Soyunma odasında kimse kimseyi tanımıyor, takımın havası bozuldu. Biraz istikrar lazım, bu kadroya güvenelim.”</p><p class="mut small" style="margin:6px 0 0">Kadro uyumu ve oyuncu moralleri düşük. Bir sonraki lig maçından sonra toparlanır.</p></div>`}
 /* ===== SÜRÜM KONTROLÜ: herkes aynı sürümde olmalı (sonuçları lobi kurucusunun cihazı hesaplar) ===== */
-const APPV=20261223.02;
+const APPV=20261223.03;
 const UPDN=[
+ {v:20261223.03,d:'23 Aralık',n:['Yeni transfer edilen oyuncu takıma dinç katılıyor, eski takımında oynadığı maçların yorgunluğunu getirmiyor','Kaleciler artık çok zor yoruluyor: 14 maça kadar üst üste oynamak onları neredeyse hiç yormuyor','24 Aralık maçlarından itibaren kaleciler maç içinde de çok az yoruluyor']},
  {v:20261223.02,d:'23 Aralık',n:['Takım ekranında kaleci artık yedeklerin altında kalmıyor','Yedek oyuncuların mevkileri görünüyor, yedeğe bir kez dokununca profili açılıyor','Her ekranda yenile düğmesi var: yeni sürüm çıkınca renkleniyor, uzun basınca oyunun sürümünü gösteriyor']},
  {v:20261223.01,d:'23 Aralık',n:['Maç motoru daha gerçekçi: oyuncular boşa koşmuyor, ataklar daha uzun, top daha az el değiştiriyor, bloklardan ve kurtarışlardan korner çıkıyor','Son 20 dakikada geride kalan takım yükleniyor, öndeki takım geri çekilip zaman geçiriyor','3D maçta gece ışıkları zemine yansıyor, görüntü daha sinematik, hızlı ataklar topun arkasından izleniyor','Futbolcular baştan yapıldı: gerçekçi vücut ve yüzler, saç ve sakal çeşitleri, kumaş kıvrımlı formalar, yağmurda ıslanan forma']},
  {v:20261222.21,d:'22 Aralık',n:['Taktik ekranında yorgunluk pil simgesiyle gösteriliyor: pil boşaldıkça oyuncu daha yorgun']},
