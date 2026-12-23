@@ -1176,6 +1176,8 @@ let MV2={sh:[1,1.05,1,1.3,1.3,1.25,.88],bx:.1,co:[0,.18,0,0,0,0,-.05],cr:[0,.06,
 /* motor sürümü 7 (mv:7): gerçek maç ritmi. Oyuncular boşa koşmaz, ikili mücadele ve top kaybı azalır, ataklar uzar; blok, kurtarış ve engellenen ortalardan korner çıkar;
    şut sayısı düşer; son 20 dakikada geride kalan takım yüklenir, öndeki takım geri çekilip zaman geçirir. Eski sürümle hazırlanan maçlar aynen eski kuralla oynar. */
 const V7={rt:0.36,pf:2.8,sh:0.34,ls:.05,sv:0.055,ac:2,bk:0.13,pk:0.13,hb:0.05,cb:0.16,tb:0.08,th:1.3,ft:1.6,hd:.55,hx:0.5,ha:1.7,bf:0.05,db:.5,rp:.05,bp:.04,rn:0.055,cr:.03,dr:38,ds:0.6,cg:0.2,lr:0.06,vz:2.2,wk:0.24,wm:4.2,br:2};window.V7=V7;
+/* sürüm 9: faul sayısı aynı, kart ve sakatlık oranı gerçeğe çekildi. rd: doğrudan kırmızı, yc: sarı, y2: sarılı oyuncunun ikinci sarısı, ds: itiraz sarısı, ij: faulde sakatlık */
+const V9={rd:.6,yc:.77,y2:.8,ds:.77,ij:.6};window.V9=V9;
 /* savunmacı j topu kendi kale çizgisinin dışına, kalenin uzağına gönderir (korner) */
 function behind(m,j){
   const s=m.PL[j].t,r=m.r,gx=m.dir[s]>0?0:W,sd=m.by<34?-1:1,D=ab(m.bx-gx)+1,t=.55+D/13,yt=34+sd*mx(6+r()*7,ab(m.by-34)*.8+3);
@@ -1185,7 +1187,7 @@ function behind(m,j){
 /* skor baskısı: -1 (önde, oyunu soğutur) .. +1 (geride, yüklenir) */
 function urgS(m,s){if(!m.v7||m.half!=2||m.c<4200)return 0;const d=m.score[s]-m.score[1-s],u=cl((m.c-4200)/1200,0,1);return d==0?0:d<0?(d>=-2?u:u*.4):(d<=2?-u:-u*.4)}
 function create0(IN,seed,rec){
-  const m={v2:((IN[0]&&IN[0].mv)||0)>=2,v3:((IN[0]&&IN[0].mv)||0)>=3,v4:((IN[0]&&IN[0].mv)||0)>=4,v5:((IN[0]&&IN[0].mv)||0)>=5,v7:((IN[0]&&IN[0].mv)||0)>=7,v8:((IN[0]&&IN[0].mv)||0)>=8,ur:[0,0],fkR:null,sqs:[],r:rngf(seed),IN,rec:!!rec,c:0,tk:0,half:1,dir:[1,-1],
+  const m={v2:((IN[0]&&IN[0].mv)||0)>=2,v3:((IN[0]&&IN[0].mv)||0)>=3,v4:((IN[0]&&IN[0].mv)||0)>=4,v5:((IN[0]&&IN[0].mv)||0)>=5,v7:((IN[0]&&IN[0].mv)||0)>=7,v8:((IN[0]&&IN[0].mv)||0)>=8,v9:((IN[0]&&IN[0].mv)||0)>=9,ur:[0,0],fkR:null,sqs:[],r:rngf(seed),IN,rec:!!rec,c:0,tk:0,half:1,dir:[1,-1],
     px:new Float64Array(22),py:new Float64Array(22),vx:new Float64Array(22),vy:new Float64Array(22),
     hx:new Float64Array(22),hy:new Float64Array(22),on:new Uint8Array(22),stam:new Float64Array(22).fill(1),ld:new Float64Array(22),stS:[],
     nsub:[0,0],usedBn:new Set(),repl:{},
@@ -1989,10 +1991,10 @@ function foul(m,j,c){
   const q2=min<8?.15:.2+Math.min(min,95)/90*1.55;
   const u=r(),mul=(T.sk.has('dis')?.55:T.sk.has('agr')?1.35:1)*(T.sk.has('w_rck')?1.25:1)*(1+(T.d.agg-13)*.025)*(1+(10-T.d.dec)*.015);
   const bk=m.yel.has(T.id+'_'+f);
-  if(u<.008*q2*(min<30?.4:1)*mul)card(m,j,1);else if(u<.255*q2*mul*(bk?.25:1))card(m,j,0);
-  if(r()<(m.PL[c]&&m.PL[c].sk.has('w_inj')?.024:.012))injure(m,c);
+  if(u<.008*q2*(min<30?.4:1)*mul*(m.v9?V9.rd:1))card(m,j,1);else if(u<.255*q2*mul*(bk?.25:1)*(m.v9?V9.yc*(bk?V9.y2:1):1))card(m,j,0);
+  if(r()<(m.PL[c]&&m.PL[c].sk.has('w_inj')?.024:.012)*(m.v9?V9.ij:1))injure(m,c);
   /* faul çalınan oyuncu bazen hakeme itiraz eder; ısrar ederse sarı kart görebilir */
-  const itz=T.sk.has('w_itz');if(m.on[j]&&r()<(itz?.55:.24)){m.prt={j,t:2.2+r()*1.4,o:null};evlog(m,'prt',f,j,c);if(!m.yel.has(T.id+'_'+f)&&r()<(itz?.2:.09)){evlog(m,'dsy',f,j);card(m,j,0)}}
+  const itz=T.sk.has('w_itz');if(m.on[j]&&r()<(itz?.55:.24)){m.prt={j,t:2.2+r()*1.4,o:null};evlog(m,'prt',f,j,c);if(!m.yel.has(T.id+'_'+f)&&r()<(itz?.2:.09)*(m.v9?V9.ds:1)){evlog(m,'dsy',f,j);card(m,j,0)}}
   const x=m.bx,y=m.by;
   if(inOwnBox(m,f,x,y)&&!m.lof){
     if(r()<.13){/* VAR: temas ceza sahası dışında, penaltı iptal */m.ev.push({m:min,t:'v',s,p:m.PL[c].n,d:'VAR incelemesi: temas ceza sahası dışında, penaltı iptal',c:m.c});evlog(m,'var',s,c,2,0);m.ofr=26;
@@ -2352,7 +2354,7 @@ function chemOf(t,xs){xs=xs||xi(t);const pl=xs.filter(e=>e.p&&e.p.id>=0),ff=t.ta
 const chemM=v=>.97+.06*(v/100);
 function mkIn(t){const xs=xi(t),c=t.tac||{},sp=t.sp||{},pi=t.pi||{},ids=new Set(xs.map(e=>e.p.id)),onP=id=>ids.has(id)?id:-1;let CH=null;try{CH=chemOf(t,xs)}catch(er){CH=null}const cm=CH?chemM(CH.v):1,bdOf=e=>{if(e.p.id<0)return null;const o={};xs.forEach(z=>{if(z!==e&&z.p.id>=0&&bNb(c.f,e.i,z.i)){const l=bLv(bondC(e.p.id,z.p.id));if(l)o[z.p.id]=l}});return Object.keys(o).length?o:null};
  const bn=(t.sq||[]).map(i=>P[i]).filter(p=>p&&!ids.has(p.id)&&!(unav(p))).sort((a,b)=>b.o-a.o).slice(0,9).map(p=>({id:p.id,n:p.n,g:p.pos,tr:p.tr,...(p.dx&&Object.keys(p.dx).length?{dx:p.dx}:{}),ps:p.ps||[p.pos],a:p.a.map(v=>Math.round(v*morM(p))),sk:p.sk||[],rk:'',rn:'',rm:{m:[1,1,1],sh:1,as:1,fo:1,cv:1,ij:1,gm:1,dy:0},age:p.age||27}));
- return{mv:Date.now()>=MV8T?8:7,tc:{as:1,...(CH?{ch:CH.v}:{}),f:F[c.f]?c.f:'4-4-2',m:c.m??1,p:c.p??1,t:c.t??1,l:c.l??1,...(c.bs?{bs:c.bs}:{}),...(c.fz?{fz:c.fz}:{}),pk:onP(sp.pk??-1),fk:onP(sp.fk??-1),co:onP(sp.co??-1)},pl:xs.map(e=>({id:e.p.id,n:e.p.n,g:e.g,q:e.p.pos,tr:e.p.tr,...(e.p.dx&&Object.keys(e.p.dx).length?{dx:e.p.dx}:{}),a:((fm)=>e.p.a.map((v,k)=>Math.round(ea(e,k)*morM(e.p)*cm*fm[k])))(fatM(e.p)),...(bdOf(e)?{bd:bdOf(e)}:{}),sk:e.p.sk||[],rk:e.ro.k,rn:/0$/.test(e.ro.k)?'':e.ro.s,rm:{m:e.ro.m,sh:e.ro.sh,as:e.ro.as,fo:e.ro.fo,cv:e.ro.cv,ij:e.ro.ij,gm:e.ro.gm,dy:e.ro.dy},age:e.p.age||27,...(FTK(e.p)>0?{ft:Math.round(FTK(e.p)*1000)/1000}:{}),...(pi['s'+e.i]?{pi:pi['s'+e.i]}:{})})),bn}}
+ return{mv:Date.now()>=MV8T?9:7,tc:{as:1,...(CH?{ch:CH.v}:{}),f:F[c.f]?c.f:'4-4-2',m:c.m??1,p:c.p??1,t:c.t??1,l:c.l??1,...(c.bs?{bs:c.bs}:{}),...(c.fz?{fz:c.fz}:{}),pk:onP(sp.pk??-1),fk:onP(sp.fk??-1),co:onP(sp.co??-1)},pl:xs.map(e=>({id:e.p.id,n:e.p.n,g:e.g,q:e.p.pos,tr:e.p.tr,...(e.p.dx&&Object.keys(e.p.dx).length?{dx:e.p.dx}:{}),a:((fm)=>e.p.a.map((v,k)=>Math.round(ea(e,k)*morM(e.p)*cm*fm[k])))(fatM(e.p)),...(bdOf(e)?{bd:bdOf(e)}:{}),sk:e.p.sk||[],rk:e.ro.k,rn:/0$/.test(e.ro.k)?'':e.ro.s,rm:{m:e.ro.m,sh:e.ro.sh,as:e.ro.as,fo:e.ro.fo,cv:e.ro.cv,ij:e.ro.ij,gm:e.ro.gm,dy:e.ro.dy},age:e.p.age||27,...(FTK(e.p)>0?{ft:Math.round(FTK(e.p)*1000)/1000}:{}),...(pi['s'+e.i]?{pi:pi['s'+e.i]}:{})})),bn}}
 /* maç başında yalnızca motor girdisi saklanır; canlı yayın bunu kendi cihazında simüle eder */
 function pre(H,Aw,seed){return{in:{h1:mkIn(H),a1:mkIn(Aw)},sd:seed}}
 function sim(H,Aw,seed,H2,A2,PI,CQ,I2X){
@@ -2765,7 +2767,7 @@ function upd(){if(!L)return;applyProg();try{pubUp()}catch(e){}if(L.status=='play
 function proc(...A){const o=SCX;SCX='L';try{return proc0(...A)}finally{SCX=o}}
 /* bu sayfanın bildiği en yeni maç motoru; daha yenisiyle hazırlanan maçı eski sayfa yanlış oynatacağı için hesaplamaz ve yenileme ister */
 /* motor 8, 24 Aralık 2026 00:00 (TSİ) sonrasında hazırlanan maçlarda başlar: gün içinde herkes yenilemiş olsun */
-const MV8T=Date.UTC(2026,11,23,21);const MVM=8,mvNew=x=>!!(x&&x.in&&x.in.h1&&(x.in.h1.mv||0)>MVM);
+const MV8T=Date.UTC(2026,11,23,21);const MVM=9,mvNew=x=>!!(x&&x.in&&x.in.h1&&(x.in.h1.mv||0)>MVM);
 function proc0(){if(!L||L.status!='play'||!L.fx.length||V.s!='hub')return;const sl=slots(),now=Date.now(),d=lvD(),hk=solo||isAuth();
 for(let n=0;n<sl.length;n++){if(R[n])continue;const t1=sl[n],tf=t1+(d.cd+d.h+d.ht)*1000,te=tf+d.h*1000;
 if(PV[n]&&uniX(PV[n].m[0])){if(!(now>=tf-12000))continue;proc6(n,tf,te,now,hk);continue}
@@ -4405,8 +4407,9 @@ function chemCard(t,xs){const c=chemOf(t,xs),col=c.v>=75?'var(--g)':c.v>=55?'#ff
 function capCard(){const t=my();if(!t||!L||L.status!='play')return'';const n=txRecent(t);if(n<6)return'';const cp=t.sp&&P[t.sp.cap]?P[t.sp.cap]:(xi(t)[0]||{}).p;const nm=cp&&cp.n?sn(cp.n):'Kaptan';
  return`<div class="card" style="border-color:#ff8a7a"><b>🗣️ Kaptan ${esc(nm)}</b><p class="small" style="margin:6px 0 0">“Hocam, son maçtan beri ${n} oyuncu gelip gitti. Soyunma odasında kimse kimseyi tanımıyor, takımın havası bozuldu. Biraz istikrar lazım, bu kadroya güvenelim.”</p><p class="mut small" style="margin:6px 0 0">Kadro uyumu ve oyuncu moralleri düşük. Bir sonraki lig maçından sonra toparlanır.</p></div>`}
 /* ===== SÜRÜM KONTROLÜ: herkes aynı sürümde olmalı (sonuçları lobi kurucusunun cihazı hesaplar) ===== */
-const APPV=20261223.05;
+const APPV=20261223.06;
 const UPDN=[
+ {v:20261223.06,d:'23 Aralık',n:['Maçlarda kırmızı ve sarı kart azaldı','Sakatlıklar azaldı','İkisi de 24 Aralık maçlarından itibaren geçerli']},
  {v:20261223.05,d:'23 Aralık',n:['Takım ekranında rozetler ve yazılar artık üst üste binmiyor','Sözleşmesi biten oyuncular ana sayfada uyarı olarak, takım ekranında 📝 simgesiyle görünüyor']},
  {v:20261223.04,d:'23 Aralık',n:['Gol ve asist krallığında takım değiştiren oyuncunun yeni takımı yazıyor, eski ve yeni takımındaki golleri birlikte sayılıyor','Oyuncu profilinde şu anki takımı yazıyor','Lig tablosunda her takımın kadro değeri görünüyor','Maç sonuna doğru değişiklik yapınca yayının donmuş gibi yavaşlaması düzeldi','Yedekleri yana kaydırınca şerit artık başa dönmüyor','Devre arası takım ekranı artık maçtaki gerçek 11\'i gösteriyor: cezalı oyuncunun yerine oynayan ve ilk yarıda oyuna giren oyuncular dahil','Cezalı oyuncu ilk 11\'deyse yerine kimin oynayacağı takım ekranında yazıyor']},
  {v:20261223.03,d:'23 Aralık',n:['Yeni transfer edilen oyuncu takıma dinç katılıyor, eski takımında oynadığı maçların yorgunluğunu getirmiyor','Kaleciler artık çok zor yoruluyor: 14 maça kadar üst üste oynamak onları neredeyse hiç yormuyor','24 Aralık maçlarından itibaren kaleciler maç içinde de çok az yoruluyor']},
