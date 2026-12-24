@@ -2354,7 +2354,7 @@ function chemOf(t,xs){xs=xs||xi(t);const pl=xs.filter(e=>e.p&&e.p.id>=0),ff=t.ta
 const chemM=v=>.97+.06*(v/100);
 function mkIn(t){const xs=xi(t),c=t.tac||{},sp=t.sp||{},pi=t.pi||{},ids=new Set(xs.map(e=>e.p.id)),onP=id=>ids.has(id)?id:-1;let CH=null;try{CH=chemOf(t,xs)}catch(er){CH=null}const cm=CH?chemM(CH.v):1,bdOf=e=>{if(e.p.id<0)return null;const o={};xs.forEach(z=>{if(z!==e&&z.p.id>=0&&bNb(c.f,e.i,z.i)){const l=bLv(bondC(e.p.id,z.p.id));if(l)o[z.p.id]=l}});return Object.keys(o).length?o:null};
  const bn=(t.sq||[]).map(i=>P[i]).filter(p=>p&&!ids.has(p.id)&&!(unav(p))).sort((a,b)=>b.o-a.o).slice(0,9).map(p=>({id:p.id,n:p.n,g:p.pos,tr:p.tr,...(p.dx&&Object.keys(p.dx).length?{dx:p.dx}:{}),ps:p.ps||[p.pos],a:p.a.map(v=>Math.round(v*morM(p))),sk:p.sk||[],rk:'',rn:'',rm:{m:[1,1,1],sh:1,as:1,fo:1,cv:1,ij:1,gm:1,dy:0},age:p.age||27}));
- return{mv:Date.now()>=MV8T?9:7,tc:{as:1,...(CH?{ch:CH.v}:{}),f:F[c.f]?c.f:'4-4-2',m:c.m??1,p:c.p??1,t:c.t??1,l:c.l??1,...(c.bs?{bs:c.bs}:{}),...(c.fz?{fz:c.fz}:{}),pk:onP(sp.pk??-1),fk:onP(sp.fk??-1),co:onP(sp.co??-1)},pl:xs.map(e=>({id:e.p.id,n:e.p.n,g:e.g,q:e.p.pos,tr:e.p.tr,...(e.p.dx&&Object.keys(e.p.dx).length?{dx:e.p.dx}:{}),a:((fm)=>e.p.a.map((v,k)=>Math.round(ea(e,k)*morM(e.p)*cm*fm[k])))(fatM(e.p)),...(bdOf(e)?{bd:bdOf(e)}:{}),sk:e.p.sk||[],rk:e.ro.k,rn:/0$/.test(e.ro.k)?'':e.ro.s,rm:{m:e.ro.m,sh:e.ro.sh,as:e.ro.as,fo:e.ro.fo,cv:e.ro.cv,ij:e.ro.ij,gm:e.ro.gm,dy:e.ro.dy},age:e.p.age||27,...(FTK(e.p)>0?{ft:Math.round(FTK(e.p)*1000)/1000}:{}),...(pi['s'+e.i]?{pi:pi['s'+e.i]}:{})})),bn}}
+ return{mv:mvNow(),tc:{as:1,...(CH?{ch:CH.v}:{}),f:F[c.f]?c.f:'4-4-2',m:c.m??1,p:c.p??1,t:c.t??1,l:c.l??1,...(c.bs?{bs:c.bs}:{}),...(c.fz?{fz:c.fz}:{}),pk:onP(sp.pk??-1),fk:onP(sp.fk??-1),co:onP(sp.co??-1)},pl:xs.map(e=>({id:e.p.id,n:e.p.n,g:e.g,q:e.p.pos,tr:e.p.tr,...(e.p.dx&&Object.keys(e.p.dx).length?{dx:e.p.dx}:{}),a:((fm)=>e.p.a.map((v,k)=>Math.round(ea(e,k)*morM(e.p)*cm*fm[k])))(fatM(e.p)),...(bdOf(e)?{bd:bdOf(e)}:{}),sk:e.p.sk||[],rk:e.ro.k,rn:/0$/.test(e.ro.k)?'':e.ro.s,rm:{m:e.ro.m,sh:e.ro.sh,as:e.ro.as,fo:e.ro.fo,cv:e.ro.cv,ij:e.ro.ij,gm:e.ro.gm,dy:e.ro.dy},age:e.p.age||27,...(FTK(e.p)>0?{ft:Math.round(FTK(e.p)*1000)/1000}:{}),...(pi['s'+e.i]?{pi:pi['s'+e.i]}:{})})),bn}}
 /* maç başında yalnızca motor girdisi saklanır; canlı yayın bunu kendi cihazında simüle eder */
 function pre(H,Aw,seed){return{in:{h1:mkIn(H),a1:mkIn(Aw)},sd:seed}}
 function sim(H,Aw,seed,H2,A2,PI,CQ,I2X){
@@ -2392,7 +2392,7 @@ function lcRun(x,q,D,h2){const I1=[x.in.h1,x.in.a1],I2=x.in.h2?[x.in.h2,x.in.a2]
 /* yalnızca ilk yazan geçerli (veritabanında kayıt varsa üzerine yazılmaz, kayıtlı olan kullanılır) */
 function putFirst(p,o,cb,er){if(solo||!db)return cb(o);const cd=code,dc=db.doc('leagues/'+code+p);if(!dc.first){W(p,o);return cb(o)}dc.first(o).then(v=>{if(code==cd)cb(v)}).catch(e=>{console.error(e);er&&er()})}
 /* devre arası kadro ve taktikleri: ikinci yarıdan HTL saniye önce kilitlenir */
-function htPut(n){HTJ[n]=1;try{applyProg();const h=fxs(n).map(([a,b],i)=>{const p=PV[n].m[i].in,g=(id,o)=>T[id]&&!T[id].bot?mkIn(T[id]):o,h2=g(a,p.h1),a2=g(b,p.a1);return JSON.stringify([h2,a2])==JSON.stringify([p.h1,p.a1])?{}:{h2,a2}});
+function htPut(n){HTJ[n]=1;try{applyProg();const h=fxs(n).map(([a,b],i)=>{const p=PV[n].m[i].in,g=(id,o)=>T[id]&&!T[id].bot?mkIn(T[id]):o,h2=g(a,p.h1),a2=g(b,p.a1);[h2,a2].forEach((z,j)=>{const q=j?p.a1:p.h1;if(z!==q)z.mv=q.mv});return JSON.stringify([h2,a2])==JSON.stringify([p.h1,p.a1])?{}:{h2,a2}});
   putFirst('/cmd/h'+n,{hn:n,h},v=>{delete HTJ[n];HTQ={...HTQ,[n]:v}},()=>setTimeout(()=>{delete HTJ[n]},1500))}catch(e){delete HTJ[n];console.error(e)}}
 const RFJ={};
 /* maç bitince: bütün maçlar ekranda oynanan akışın aynısıyla kesinleşir ve sonuç bir kez yazılır */
@@ -2766,8 +2766,10 @@ function render(){if(window.__dndOn&&V.s=='hub'){window.__dndPend=1;return}if(sc
 function upd(){if(!L)return;applyProg();try{pubUp()}catch(e){}if(L.status=='play'&&V.s=='team'){V.nr=Object.keys(R).length;return go('hub')}if(V.s=='team')lobby();else if(V.s=='hub'){newRound();render()}champ()}
 function proc(...A){const o=SCX;SCX='L';try{return proc0(...A)}finally{SCX=o}}
 /* bu sayfanın bildiği en yeni maç motoru; daha yenisiyle hazırlanan maçı eski sayfa yanlış oynatacağı için hesaplamaz ve yenileme ister */
-/* motor 8, 24 Aralık 2026 00:00 (TSİ) sonrasında hazırlanan maçlarda başlar: gün içinde herkes yenilemiş olsun */
-const MV8T=Date.UTC(2026,11,23,21);const MVM=9,mvNew=x=>!!(x&&x.in&&x.in.h1&&(x.in.h1.mv||0)>MVM);
+const MVM=9,MVA=[[9,20261223.06],[8,20261223.03],[7,20261223.01]];
+/* maç, son 14 saatte oyuna giren HERKESİN bildiği en yeni motorla hazırlanır: sayfasını yenilememiş menajer de maça girebilir. Yeni motor eklerken MVM ve MVA'ya (motor, ilk sayfa sürümü) satır ekle. */
+function mvNow(){if(solo||!T)return MVM;const now=Date.now(),a=Object.values(T).filter(t=>t&&!t.bot&&!t.res&&t.ls&&now-t.ls<504e5).map(t=>t.av||0),mn=Math.min(APPV,...a),z=MVA.find(x=>mn>=x[1]);return z?z[0]:6}
+const mvNew=x=>!!(x&&x.in&&x.in.h1&&(x.in.h1.mv||0)>MVM);
 function proc0(){if(!L||L.status!='play'||!L.fx.length||V.s!='hub')return;const sl=slots(),now=Date.now(),d=lvD(),hk=solo||isAuth();
 for(let n=0;n<sl.length;n++){if(R[n])continue;const t1=sl[n],tf=t1+(d.cd+d.h+d.ht)*1000,te=tf+d.h*1000;
 if(PV[n]&&uniX(PV[n].m[0])){if(!(now>=tf-12000))continue;proc6(n,tf,te,now,hk);continue}
@@ -4198,7 +4200,7 @@ function ijBar(c,W,H,m3){const J=LV.ij;if(!J||J.t==null)return;const l=ijLeft(),
 /* ---- canlı yayın ---- */
 function live(n,i,rep,FX){if(LV.on)return;hubModalsOff();const src=FX?null:rep?(fin(n)?R[n]:null):(R[n]||PV[n]),x=FX?FX.x:src&&src.m[i];
   if(!x||!x.in){if(rep&&!FX)return openM(n,i);return}
-  if(mvNew(x)){try{updCheck()}catch(e){}return toast('Bu maç oyunun yeni sürümüyle hazırlandı. İzlemek için sayfayı yenile')}
+  if(mvNew(x)){try{updCheck()}catch(e){}let k=0;try{k=+sessionStorage.getItem('mvr')||0}catch(e){k=Date.now()}if(Date.now()-k>9e4){try{sessionStorage.setItem('mvr',Date.now())}catch(e){}toast('Oyun güncelleniyor, maç birazdan açılacak');setTimeout(updReload,900);return}return toast('Bu maç oyunun yeni sürümüyle hazırlandı. İzlemek için sayfayı yenile')}
   const A=FX?FX.A:T[x.h],B=FX?FX.B:T[x.a],d=lvD(),D=rep?{cd:0,h:Math.max(d.h,60),ht:4}:d;
   Object.assign(LV,{on:1,uni:!rep&&uniX(x)?1:0,eff:[],m3:M3.want()?1:0,P:null,w3:0,TM:[A,B],n,i,x,rep:rep?1:0,fr:FX?1:0,cpc:FX&&(n>-900||FX.k=='fm')&&!rep?1:0,fk:FX?FX.k:-1,D,K:rep?0:(FX?FX.K:slots()[n])+D.cd*1000,w:rep&&M3.want()?-8:0,ph:0,fin:0,fx:null,hid:0,go:0,cm:[],sp:1,l:0,big:null,own:(!FX||((n>-900||FX.k=='fm')&&!rep))&&(x.h==pid||x.a==pid),lk:-1,pvx:null,spw:0,gs:null,gi:0,sf:0,st0:0,spr:null,ij:null,ijk:null,ijf:null,sc:[0,0],hd:[],m:null,sg:[[],[]],H2:0});
   LV.sd=code+'|'+n+'_'+i;LV.kc=lvKits(A,B);LV.kb=LV.kc.map(k=>`color-mix(in srgb,${k} 62%,#000)`);LV.ink=LV.kc.map(lvInk);LV.cd3=tAbbr(A.name,B.name);
@@ -4407,8 +4409,9 @@ function chemCard(t,xs){const c=chemOf(t,xs),col=c.v>=75?'var(--g)':c.v>=55?'#ff
 function capCard(){const t=my();if(!t||!L||L.status!='play')return'';const n=txRecent(t);if(n<6)return'';const cp=t.sp&&P[t.sp.cap]?P[t.sp.cap]:(xi(t)[0]||{}).p;const nm=cp&&cp.n?sn(cp.n):'Kaptan';
  return`<div class="card" style="border-color:#ff8a7a"><b>🗣️ Kaptan ${esc(nm)}</b><p class="small" style="margin:6px 0 0">“Hocam, son maçtan beri ${n} oyuncu gelip gitti. Soyunma odasında kimse kimseyi tanımıyor, takımın havası bozuldu. Biraz istikrar lazım, bu kadroya güvenelim.”</p><p class="mut small" style="margin:6px 0 0">Kadro uyumu ve oyuncu moralleri düşük. Bir sonraki lig maçından sonra toparlanır.</p></div>`}
 /* ===== SÜRÜM KONTROLÜ: herkes aynı sürümde olmalı (sonuçları lobi kurucusunun cihazı hesaplar) ===== */
-const APPV=20261223.06;
+const APPV=20261224.01;
 const UPDN=[
+ {v:20261224.01,d:'24 Aralık',n:['Sayfasını yenilememiş menajerlerin maça girememesi düzeltildi','Güncelleme gerekirse oyun maça girerken kendini yeniler']},
  {v:20261223.06,d:'23 Aralık',n:['Maçlarda kırmızı ve sarı kart azaldı','Sakatlıklar azaldı','İkisi de 24 Aralık maçlarından itibaren geçerli']},
  {v:20261223.05,d:'23 Aralık',n:['Takım ekranında rozetler ve yazılar artık üst üste binmiyor','Sözleşmesi biten oyuncular ana sayfada uyarı olarak, takım ekranında 📝 simgesiyle görünüyor']},
  {v:20261223.04,d:'23 Aralık',n:['Gol ve asist krallığında takım değiştiren oyuncunun yeni takımı yazıyor, eski ve yeni takımındaki golleri birlikte sayılıyor','Oyuncu profilinde şu anki takımı yazıyor','Lig tablosunda her takımın kadro değeri görünüyor','Maç sonuna doğru değişiklik yapınca yayının donmuş gibi yavaşlaması düzeldi','Yedekleri yana kaydırınca şerit artık başa dönmüyor','Devre arası takım ekranı artık maçtaki gerçek 11\'i gösteriyor: cezalı oyuncunun yerine oynayan ve ilk yarıda oyuna giren oyuncular dahil','Cezalı oyuncu ilk 11\'deyse yerine kimin oynayacağı takım ekranında yazıyor']},
